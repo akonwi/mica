@@ -1,0 +1,378 @@
+// React layer tests (bun test). Three guarantees:
+//   1. vocabulary — internal/vocab.ts equals mica.css's attribute
+//      selectors, in both directions. Component props derive from vocab.ts
+//      (VocabProps), and react-fixtures/types.tsx asserts at the type level
+//      that types/react.d.ts declares exactly the vocab — so the CSS, the
+//      React props, and the JSX typings can't drift apart;
+//   2. docs parity — React trees render the exact markup the docs teach,
+//      compared structurally (attribute order and whitespace ignored);
+//   3. packaging — sources typecheck (incl. negative type fixtures), the
+//      build emits, and "use client" lands only where it should.
+import { describe, expect, test } from "bun:test";
+import { decodeHTML } from "entities";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { documentedDefaults, vocab } from "../react-src/internal/vocab.js";
+import * as M from "../react-src/index.js";
+
+const root = resolve(import.meta.dir, "..");
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+
+// --- 1. vocabulary ---------------------------------------------------
+
+type CssVocab = Map<string, Map<string, Set<string> | "presence">>;
+
+/** Index of the paren closing the one at `open`. */
+function closing(s: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < s.length; i++) {
+    if (s[i] === "(") depth++;
+    else if (s[i] === ")" && --depth === 0) return i;
+  }
+  throw new Error(`unbalanced selector: ${s}`);
+}
+
+/** Split at depth-0 occurrences of `sep` (a regex matching one char run). */
+function splitTop(s: string, sep: RegExp): string[] {
+  const parts: string[] = [];
+  let depth = 0, bracket = false, cur = "";
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "[") bracket = true;
+    else if (ch === "]") bracket = false;
+    else if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    if (!depth && !bracket && sep.test(ch)) {
+      if (cur.trim()) parts.push(cur.trim());
+      cur = "";
+      continue;
+    }
+    cur += ch;
+  }
+  if (cur.trim()) parts.push(cur.trim());
+  return parts;
+}
+
+/**
+ * One selector → plain complex selectors. `:has()`/`:not()` arguments
+ * describe *other* elements, so they're dropped; `:where()`/`:is()` are
+ * unwrapped (a list argument fans out into several selectors).
+ */
+function flatten(selector: string): string[] {
+  for (const fn of [":has(", ":not("]) {
+    let i: number;
+    while ((i = selector.indexOf(fn)) !== -1) selector = selector.slice(0, i) + selector.slice(closing(selector, i + fn.length - 1) + 1);
+  }
+  const m = /:(?:where|is)\(/.exec(selector);
+  if (!m) return [selector];
+  const open = m.index + m[0].length - 1;
+  const close = closing(selector, open);
+  const before = selector.slice(0, m.index), after = selector.slice(close + 1);
+  return splitTop(selector.slice(open + 1, close), /,/).flatMap((arg) => flatten(before + arg + after));
+}
+
+const TAG = /(?<![\w-])m-[a-z0-9-]+/g;
+const ATTR = /\[\s*([\w-]+)\s*(?:([~|^$*]?=)\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]+))\s*)?\]/g;
+const IGNORED = /^(data-|aria-)|^(hidden|popover|role|style|type|open|disabled|selected|dir)$/;
+
+/** Attribute selectors that target m-* elements, resolving nested `&`. */
+function cssVocabulary(css: string): { vocab: CssVocab; seen: Set<string> } {
+  css = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const out: CssVocab = new Map();
+  const seen = new Set<string>();
+  const stack: string[][] = []; // subject tags of each open rule
+  let buf = "";
+  const record = (tag: string, name: string, value: string | undefined) => {
+    const attrs = out.get(tag) ?? out.set(tag, new Map()).get(tag)!;
+    if (value === undefined) {
+      if (!attrs.has(name)) attrs.set(name, "presence");
+    } else {
+      const prev = attrs.get(name);
+      attrs.set(name, (prev instanceof Set ? prev : new Set<string>()).add(value));
+    }
+  };
+  for (const ch of css) {
+    if (ch === "{") {
+      const selector = buf.trim();
+      buf = "";
+      const parent = stack.at(-1) ?? [];
+      const subjects = new Set<string>();
+      if (!selector.startsWith("@")) {
+        for (const complex of splitTop(selector, /,/).flatMap(flatten)) {
+          const compounds = splitTop(complex.replace(/\s*([>+~])\s*/g, " $1 "), /[\s>+~]/);
+          compounds.forEach((compound, i) => {
+            const tags = [...compound.matchAll(TAG)].map((t) => t[0]);
+            tags.forEach((t) => seen.add(t));
+            const owners = tags.length ? tags : compound.startsWith("&") ? parent : [];
+            if (i === compounds.length - 1) owners.forEach((t) => subjects.add(t));
+            for (const [raw, name, op, dq, sq, bare] of compound.matchAll(ATTR)) {
+              if (!owners.length || IGNORED.test(name)) continue;
+              if (op && op !== "=") throw new Error(`unhandled attribute operator ${raw} on ${owners.join(", ")} in "${selector}" — teach cssVocabulary() this form`);
+              for (const t of owners) record(t, name, op ? (dq ?? sq ?? bare) : undefined);
+            }
+          });
+        }
+      }
+      stack.push(selector.startsWith("@") ? parent : [...subjects]);
+    } else if (ch === "}") {
+      stack.pop();
+      buf = "";
+    } else if (ch === ";") buf = "";
+    else buf += ch;
+  }
+  return { vocab: out, seen };
+}
+
+test("vocabulary parser handles the selector forms mica.css uses", () => {
+  const { vocab: v } = cssVocabulary(`
+    @layer x { :is(m-a, m-b) { &[gap="sm"] { } } }
+    m-c { &:where([variant='x']) { } & > :where(nav[role="tab"]) { &[ignored] { } } }
+    :where(m-d)[wide] { } m-e:is([k=v]) { } .custom-f[nope] { }
+    :where(m-g:has(> [inner])) { } :where(m-h > [sel]) { }
+  `);
+  const plain = Object.fromEntries([...v].map(([t, a]) => [t, Object.fromEntries([...a].map(([k, x]) => [k, x === "presence" ? x : [...x]]))]));
+  expect(plain).toEqual({
+    "m-a": { gap: ["sm"] }, "m-b": { gap: ["sm"] }, "m-c": { variant: ["x"] },
+    "m-d": { wide: "presence" }, "m-e": { k: ["v"] },
+  });
+  expect(() => cssVocabulary("m-x[a^=\"b\"] { }")).toThrow();
+});
+
+describe("vocabulary matches mica.css", () => {
+  const { vocab: css, seen } = cssVocabulary(read("mica.css"));
+  for (const [tag, attrs] of Object.entries(vocab)) {
+    test(tag, () => {
+      expect(seen.has(tag), `${tag} not styled at all`).toBe(true);
+      const styled = css.get(tag) ?? new Map();
+      const react = attrs as Record<string, unknown>;
+      // Every styled attribute is reachable from React…
+      for (const [name, values] of styled) {
+        expect(react, `${tag}[${name}] styled but missing from vocab`).toHaveProperty([name]);
+        const ours = react[name];
+        if (values === "presence") {
+          expect(ours === true || ours === String, `${tag}[${name}] is presence-only`).toBe(true);
+        } else {
+          expect(Array.isArray(ours), `${tag}[${name}] has values`).toBe(true);
+          const defaults = documentedDefaults[tag as keyof typeof vocab]?.[name] ?? [];
+          expect([...(ours as string[])].sort()).toEqual([...values, ...defaults].sort());
+        }
+      }
+      // …and React accepts nothing the CSS ignores.
+      for (const name of Object.keys(react)) {
+        expect(styled.has(name), `${tag}[${name}] in vocab but not styled`).toBe(true);
+      }
+    });
+  }
+});
+
+// --- 2. docs parity --------------------------------------------------
+
+const VOID = new Set(["img", "input", "br", "hr", "meta", "link", "source", "col", "wbr"]);
+
+/** Structural token stream: sorted attributes, collapsed text, no comments. */
+function normalize(html: string): string[] {
+  html = html.replace(/<!--[\s\S]*?-->/g, "");
+  const tokens: string[] = [];
+  const re = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*(\/?)>|([^<]+)/g;
+  for (const [, close, name, attrs = "", selfClose, text] of html.matchAll(re)) {
+    if (text !== undefined) {
+      const t = decodeHTML(text).replace(/\s+/g, " ").trim();
+      if (t) tokens.push(`#${t}`);
+      continue;
+    }
+    if (close) {
+      if (!VOID.has(name)) tokens.push(`</${name}>`);
+      continue;
+    }
+    const pairs = [...attrs.matchAll(/([^\s=]+)(?:="([^"]*)")?/g)].map(([, key, v = ""]) => {
+      const k = key.toLowerCase(); // HTML attribute names are case-insensitive (dateTime)
+      v = decodeHTML(v);
+      if (k === "style") v = v.replace(/\s*([:;])\s*/g, "$1").replace(/;$/, "");
+      return `${k}=${JSON.stringify(v)}`;
+    });
+    tokens.push(`<${name} ${pairs.sort().join(" ")}>`);
+    if (selfClose && !VOID.has(name)) tokens.push(`</${name}>`);
+  }
+  return tokens;
+}
+
+function docsBlock(page: string, which: number | string): string {
+  const html = read(`docs-src/pages/${page}.html`);
+  const blocks = [...html.matchAll(/<pre([^>]*)><code(?: class="[^"]*")?>([\s\S]*?)<\/code><\/pre>/g)];
+  const found =
+    typeof which === "number"
+      ? blocks[which]
+      : blocks.find((m) => m[1].includes(`aria-label="${which}"`));
+  if (!found) throw new Error(`no docs block ${page}:${which}`);
+  return decodeHTML(found[2]);
+}
+
+const parity = (page: string, which: number | string, tree: ReactNode) =>
+  test(`${page}: ${which}`, () => {
+    // React 19 hoists a preload <link> for every <img>; that's React's, not ours.
+    const rendered = renderToStaticMarkup(tree).replace(/<link rel="preload"[^>]*\/>/g, "");
+    expect(normalize(rendered)).toEqual(normalize(docsBlock(page, which)));
+  });
+
+const Check = () => (
+  <svg data-callout-icon="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <path d="m5 12 4 4L19 6" />
+  </svg>
+);
+const Close = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <path d="m6 6 12 12M18 6 6 18" />
+  </svg>
+);
+
+describe("renders the documented markup", () => {
+  parity("vstack", 0, <M.VStack gap="sm"><div>one</div><div>two</div></M.VStack>);
+  parity("hstack", 0, <><M.HStack gap="sm">…</M.HStack><M.HStack gap="sm" wrap>…</M.HStack></>);
+  parity("grid", 0, <M.Grid gap="md" min="sm">…</M.Grid>);
+  parity("sidecar", 0, <M.Sidecar><nav>…</nav><main>…</main></M.Sidecar>);
+  parity("badge", 0, (
+    <>
+      <M.Badge>Starter</M.Badge>
+      <M.Badge variant="warning">Delayed</M.Badge>
+      <M.Badge count>8</M.Badge>
+    </>
+  ));
+  parity("avatar", 0, (
+    <>
+      <M.Avatar role="img" aria-label="Akonwi Ngoh">AN</M.Avatar>
+      <M.Avatar><img src="akonwi.jpg" alt="Akonwi Ngoh" /></M.Avatar>
+      <M.Avatar role="img" blobatar="akonwi" aria-label="Akonwi Ngoh">AN</M.Avatar>
+    </>
+  ));
+  parity("skeleton", 0, (
+    <>
+      <span id="profile-loading" role="status" data-visually-hidden="">Loading profile</span>
+      <div aria-busy="true" aria-describedby="profile-loading">
+        <M.VStack gap="xs" aria-hidden="true">
+          <M.Skeleton style={{ "--skeleton-width": "62%" }} />
+          <M.Skeleton />
+          <M.Skeleton style={{ "--skeleton-width": "42%" }} />
+        </M.VStack>
+      </div>
+    </>
+  ));
+  parity("card", "Card anatomy", (
+    <M.Card>
+      <M.CardHeader>
+        <div><h3>Match observations</h3><p>Private notes</p></div>
+        <button type="button">Add note</button>
+      </M.CardHeader>
+      <M.CardBody divider><p>Your observations…</p></M.CardBody>
+      <M.CardFooter divider>
+        <p>Only visible to you</p>
+        <a href="/notes">View all notes</a>
+      </M.CardFooter>
+    </M.Card>
+  ));
+  parity("card", "Flush list composition", (
+    <M.Card>
+      <M.CardHeader><h3>My notes</h3></M.CardHeader>
+      <M.CardBody flush divider>
+        <M.List ordered>
+          <M.ListItem><M.ListBody><p>First observation…</p></M.ListBody></M.ListItem>
+          <M.ListItem><M.ListBody><p>Second observation…</p></M.ListBody></M.ListItem>
+        </M.List>
+      </M.CardBody>
+    </M.Card>
+  ));
+  parity("callout", "Callout markup", (
+    <M.Callout variant="warning">
+      <M.CalloutBody>
+        <M.CalloutTitle as="h3">Your trial ends in 3 days</M.CalloutTitle>
+        <p>Choose a plan to keep your projects available.</p>
+        <M.CalloutActions><a href="/billing">View plans</a></M.CalloutActions>
+      </M.CalloutBody>
+    </M.Callout>
+  ));
+  parity("callout", "Authored icon and dismiss button", (
+    <M.Callout id="confirmation" variant="success">
+      <Check />
+      <M.CalloutBody><p>Your domain is verified and ready to use.</p></M.CalloutBody>
+      <M.CalloutDismiss aria-label="Dismiss domain confirmation"><Close /></M.CalloutDismiss>
+    </M.Callout>
+  ));
+  parity("list", "List markup", (
+    <M.List ordered>
+      <M.ListItem>
+        <M.ListBody>
+          <p>The midfield stayed compact after the break.</p>
+          <M.ListMeta>
+            <time dateTime="2026-09-06T16:42:00">Today, 4:42 PM</time>
+            <M.ListActions>
+              <button type="button" aria-label="Edit note from 4:42 PM">Edit</button>
+            </M.ListActions>
+          </M.ListMeta>
+        </M.ListBody>
+      </M.ListItem>
+    </M.List>
+  ));
+});
+
+// --- prop mapping ----------------------------------------------------
+
+describe("props map onto the attribute vocabulary", () => {
+  const html = (tree: ReactNode) => renderToStaticMarkup(tree);
+  test("false booleans are omitted, true is presence", () => {
+    expect(html(<M.HStack wrap={false} />)).toBe("<m-hstack></m-hstack>");
+    expect(html(<M.CardBody flush />)).toBe('<m-card-body flush=""></m-card-body>');
+  });
+  test("className and custom properties pass through", () => {
+    expect(html(<M.Box className="x" style={{ "--pad": "3rem" }} />)).toBe(
+      '<m-box class="x" style="--pad:3rem"></m-box>',
+    );
+  });
+  test("sideWidth becomes side-width", () => {
+    expect(html(<M.Sidecar sideWidth="sm" side="end" />)).toBe('<m-sidecar side="end" side-width="sm"></m-sidecar>');
+    // a raw hyphenated attribute (unchecked by TS) can't override the mapped prop
+    expect(html(<M.Sidecar sideWidth="sm" {...{ "side-width": "huge" }} />)).toBe('<m-sidecar side-width="sm"></m-sidecar>');
+  });
+  test("contract hooks can't be overridden; defaults can", () => {
+    expect(html(<M.List data-list="nope" dividers="none" />)).toBe('<ul data-dividers="none" role="list" data-list=""></ul>');
+    expect(html(<M.CalloutDismiss type="submit" data-variant="primary" />)).toBe(
+      '<button type="submit" data-variant="primary" data-callout-dismiss=""></button>',
+    );
+  });
+});
+
+// --- 3. packaging ----------------------------------------------------
+
+describe("packaging", () => {
+  const tsc = (...args: string[]) =>
+    Bun.spawnSync([join(root, "node_modules/.bin/tsc"), ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
+
+  test("sources and type fixtures typecheck", () => {
+    const run = tsc("-p", "tsconfig.json");
+    expect(run.stdout.toString() + run.stderr.toString()).toBe("");
+    expect(run.exitCode).toBe(0);
+  }, 60_000);
+
+  test('build emits per-file, with "use client" only on client modules', () => {
+    const out = mkdtempSync(join(tmpdir(), "mica-react-"));
+    const run = tsc("-p", "tsconfig.build.json", "--outDir", out);
+    expect(run.stdout.toString() + run.stderr.toString()).toBe("");
+    const head = (f: string) => readFileSync(join(out, f), "utf8").split("\n")[0];
+    expect(head("internal/modules.js")).toBe('"use client";');
+    for (const f of ["index.js", "layout.js", "content.js"]) expect(head(f)).not.toContain("use client");
+    for (const f of ["index.d.ts", "layout.d.ts", "content.d.ts"]) expect(readFileSync(join(out, f), "utf8")).toBeTruthy();
+    // the lazy module import resolves to the package root from react/internal/
+    expect(readFileSync(join(out, "internal/modules.js"), "utf8")).toContain('import("../../avatar.js")');
+    // Server components stay server components: no hooks, and the only
+    // client code they reach is the "use client" island module.
+    for (const f of ["layout.js", "content.js"]) {
+      const js = readFileSync(join(out, f), "utf8");
+      const specifiers = [...js.matchAll(/(?:from|import)\s*\(?\s*"([^"]+)"/g)].map((m) => m[1]);
+      for (const spec of specifiers) expect(["react", "react/jsx-runtime", "./internal/modules.js"]).toContain(spec);
+      const named = [...js.matchAll(/import\s*\{([^}]*)\}\s*from\s*"react"/g)].flatMap((m) => m[1].split(",").map((n) => n.trim()));
+      for (const name of named) expect(name, `${f} imports ${name} from react`).toBe("createElement");
+      expect(js, `${f} calls a hook`).not.toMatch(/\buse[A-Z]\w*\(/);
+    }
+  }, 60_000);
+});

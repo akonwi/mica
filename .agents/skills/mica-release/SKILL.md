@@ -5,7 +5,10 @@ description: Release a new version of mica — verification, versioning/semver j
 
 # Releasing mica
 
-The package has no build: the repo files *are* the artifacts. A release is
+The CSS and enhancement modules have no build: those repo files *are* the
+artifacts. The one exception is the React layer: `react/` is compiled from
+`react-src/` by the `prepack` script, which `npm publish` runs
+automatically. A release is
 verification + version + tag + npm + channel checks. Docs republish
 themselves (Pages deploys the repo root on every push to main).
 
@@ -36,6 +39,9 @@ plausibly depend on. When in doubt about a ramp tweak: it's breaking.
 - **New JS modules must appear in BOTH `package.json` `exports` and
   `files`** — the files allowlist silently drops anything unlisted from
   the npm tarball.
+- `bun run test` passes (includes the React suites), and
+  `npm pack --dry-run` lists `react/index.js` and `react/index.d.ts` —
+  proof that `prepack` built the React layer into the tarball.
 - ROADMAP.md reflects reality.
 - **CHANGELOG.md drafted and committed.** Move the `[Unreleased]` section
   under the new version heading with today's date; categorize broadly

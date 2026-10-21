@@ -8,11 +8,11 @@ const suites: Suite[] = [
   { name: 'docs', args: ['tools/build-docs.ts', '--check'] },
   { name: 'snapshot', args: ['tools/snapshot.ts', '--check'] },
 ];
-for await (const file of new Bun.Glob('*-check.ts').scan(import.meta.dir)) {
-  suites.push({ name: file.replace(/-check\.ts$/, ''), args: [`tools/${file}`], browser: true });
+for await (const file of new Bun.Glob('*-check.{ts,tsx}').scan(import.meta.dir)) {
+  suites.push({ name: file.replace(/-check\.tsx?$/, ''), args: [`tools/${file}`], browser: true });
 }
-for await (const file of new Bun.Glob('*.test.ts').scan(import.meta.dir)) {
-  suites.push({ name: file.replace(/\.test\.ts$/, ''), args: ['test', `tools/${file}`] });
+for await (const file of new Bun.Glob('*.test.{ts,tsx}').scan(import.meta.dir)) {
+  suites.push({ name: file.replace(/\.test\.tsx?$/, ''), args: ['test', `tools/${file}`] });
 }
 suites.sort((a, b) => a.name.localeCompare(b.name));
 const filters = Bun.argv.slice(2).filter(arg => arg !== '--');

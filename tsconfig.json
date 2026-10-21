@@ -1,0 +1,16 @@
+{
+  // Typecheck config for the React layer (react-src/) and its tests.
+  // Emitting is tsconfig.build.json's job: `bun run build:react`.
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "types": ["bun"]
+  },
+  "include": ["react-src", "types/react.d.ts", "tools/react.test.tsx", "tools/react-fixtures/types.tsx"]
+}

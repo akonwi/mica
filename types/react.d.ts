@@ -13,7 +13,6 @@ import type { DetailedHTMLProps, HTMLAttributes } from 'react'
 
 type Gap = 'none' | '2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl'
 type Align = 'start' | 'center' | 'end' | 'stretch'
-type Justify = 'start' | 'center' | 'end' | 'between' | 'stretch'
 type Breakpoint = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 
 type MicaElement<Extra = Record<never, never>> = DetailedHTMLProps<
@@ -25,7 +24,6 @@ type MicaElement<Extra = Record<never, never>> = DetailedHTMLProps<
 type StackProps = {
   gap?: Gap
   align?: Align
-  justify?: Justify
 }
 
 declare module 'react' {
@@ -33,14 +31,20 @@ declare module 'react' {
     interface IntrinsicElements {
       // layout
       'm-vstack': MicaElement<StackProps>
-      'm-hstack': MicaElement<StackProps & { wrap?: boolean }>
-      'm-zstack': MicaElement
-      'm-center': MicaElement
-      'm-box': MicaElement
-      'm-grid': MicaElement<{ min?: Breakpoint; gap?: Gap }>
-      'm-sidecar': MicaElement<{ side?: 'start' | 'end'; gap?: Gap }>
-      'm-switcher': MicaElement<{ threshold?: Breakpoint; gap?: Gap }>
-      'm-reel': MicaElement<{ gap?: Gap }>
+      'm-hstack': MicaElement<
+        StackProps & { justify?: 'start' | 'center' | 'end' | 'between'; wrap?: boolean }
+      >
+      'm-zstack': MicaElement<{ align?: Align; justify?: 'start' | 'center' | 'end' | 'stretch' }>
+      'm-center': MicaElement<{ max?: Breakpoint; gutter?: 'sm' | 'md' | 'lg' }>
+      'm-box': MicaElement<{ pad?: 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' }>
+      'm-grid': MicaElement<{ min?: 'xs' | 'sm' | 'md' | 'lg'; gap?: Gap }>
+      'm-sidecar': MicaElement<{
+        side?: 'end'
+        'side-width'?: 'xs' | 'sm' | 'md'
+        gap?: Gap
+      }>
+      'm-switcher': MicaElement<{ threshold?: 'sm' | 'md' | 'lg' | 'xl'; gap?: Gap }>
+      'm-reel': MicaElement<{ gap?: Gap; snap?: 'none' | 'mandatory' }>
       'm-frame': MicaElement<{
         ratio?: 'square' | '16:9' | '9:16' | '4:3' | '3:2' | '2:1'
       }>

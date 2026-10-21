@@ -17,6 +17,19 @@ to come from: CSS-only / native behavior / JS-enhanced),
   Blobatar for direct browser use.
 - `demo.html` — kitchen-sink testbed (every component on one page). This is
   what the feedback loop probes.
+- `react-src/` — the React layer (`@akonwi/mica/react`), TSX. An adapter:
+  components render the documented markup and add no behavior (see
+  PROGRESSIVE.md § Framework adapters). `react-src/internal/vocab.ts` is
+  the attribute vocabulary; component props derive from it (`VocabProps`),
+  and it's tested against `mica.css` in both directions — an attribute
+  value added to or removed from the CSS fails `bun run test -- react`
+  until vocab follows. `react/` is the ignored build output
+  (`bun run build:react`, run by `prepack`); never edit or commit it.
+  Tests: `tools/react.test.tsx` (vocabulary, docs-markup parity,
+  typecheck + negative type fixtures, build shape, server-component
+  guard) and `tools/react-browser-check.tsx` (SSR → hydrate with React's
+  dev build → lazy module registration, Chromium and WebKit). A docs code
+  block that changes must keep its React parity fixture in step.
 - `docs-src/pages/*.html` — authored documentation bodies. Navigation and
   page metadata live in `docs-src/pages.json`; shared markup lives in
   `docs-src/shell.html`; site-only styles live in `docs-src/site.css`.
@@ -110,6 +123,10 @@ migration line; post-1.0: major):
 - Enhancement-module contracts: attributes read, events fired, enhancement
   behavior when JS is absent
 - Browser-support floor (dropping a fallback is breaking)
+- React layer: exported component names, their prop names and accepted
+  values, the element each renders by default, and the React peer range
+  (`>=19`). Prop vocabulary follows the attribute vocabulary, so an
+  attribute change is a React change in the same release.
 
 **Not API — changeable in any release:**
 
@@ -121,6 +138,7 @@ migration line; post-1.0: major):
 - Preset opinions' exact values (rhythm sizes, focus-ring width) — same
   repaint courtesy applies
 - docs/demo/tools, file layout beyond the published `exports` entries
+- `react-src/internal/*` beyond what `react/index` re-exports
 
 **Gray zone rule:** if unsure whether something is depended-upon, it's
 API. When a change is desirable but breaking, prefer additive (new value,

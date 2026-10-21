@@ -123,3 +123,26 @@ Styled native elements are the product. CSS-only is the proof of concept,
 JS-enhanced the honest appendix — and "delete the stylesheet and it still
 works" is the claim that makes the whole thing progressive rather than
 merely small.
+
+## Framework adapters — the React layer
+
+`@akonwi/mica/react` is not a fourth level. It adds no behavior; each
+component inherits the level of the markup it renders.
+
+- **CSS-only components** render their `m-*` element with the same
+  attribute vocabulary, as server components (no `"use client"`, no
+  hooks). The vocabulary is tested against `mica.css` in both directions.
+- **Native-behavior components** render the native element; stateful
+  props (`open`, `onOpenChange`) drive the browser's own API and events
+  (`showModal()`, `close`, `toggle`). React does not re-implement them.
+- **JS-enhanced components** render the authored markup the module
+  enhances and register the module lazily on the client, after
+  hydration — exactly as it would upgrade plain server HTML. Controlled
+  props map onto the module's attributes and events. If a controlled
+  API needs an event a module doesn't fire, the event is added to the
+  *module* (useful to every consumer), never faked in React.
+
+Two rules keep the adapter honest: server-rendered output is complete
+before any module loads, and a module must not move nodes React owns
+(re-parenting breaks reconciliation). A module that does is fixed before
+its React component ships.

@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Added
+
+- **React components** (`@akonwi/mica/react`, React 19+, optional peer dependency). An adapter over mica's markup, not a second implementation: each component renders exactly the documented markup, and CSS-only components are server-component safe. This first release covers the CSS-only set: `VStack`, `HStack`, `ZStack`, `Center`, `Box`, `Grid`, `Sidecar`, `Switcher`, `Reel`, `Frame`, `Cover`, `Badge`, `Avatar`, `Skeleton`, `Card` (+ `CardHeader`, `CardBody`, `CardFooter`), `Callout` (+ `CalloutBody`, `CalloutTitle`, `CalloutActions`, `CalloutDismiss`), and `List` (+ `ListItem` and the row parts). Props mirror the attribute vocabulary (`<VStack gap="lg">`; kebab attributes become camelCase: `sideWidth`). `<Avatar blobatar>` registers `avatar.js` on the client after hydration. Native-behavior and JS-enhanced components follow in later releases.
+
+### Changed
+
+- **React JSX typings (`@akonwi/mica/types/react`) now match the CSS exactly.** They used to accept values that never had any effect; TypeScript now rejects them. Rendering is unchanged — these values were always ignored. Migration: delete them.
+  - `m-vstack` `justify` (the attribute doesn't exist on vstack)
+  - `m-hstack` `justify="stretch"`
+  - `m-sidecar` `side="start"` (start is the default; omit `side`)
+  - `m-grid` `min="xl"`
+  - `m-switcher` `threshold="xs"`
+
+### Fixed
+
+- React JSX typings now include attributes the CSS already supported: `m-center` `max`/`gutter`, `m-box` `pad`, `m-sidecar` `side-width`, `m-reel` `snap`, and `m-zstack` `align`/`justify`.
+
 ## v0.15.0 — 2026-10-14
 
 Additive release; existing markup and module imports continue to work. No migration is required, but several defaults repaint: plain links now take the surrounding text color with a quiet underline, card header buttons without a variant render as ghost buttons, toast variants show a status glyph instead of a colored start edge, underline tabs draw a 1px accent line, and anchored popovers line up with their trigger's start edge. Sidebar collapse now persists by default; set `persist="false"` on `m-sidebar-layout` to opt out.

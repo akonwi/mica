@@ -1,0 +1,13 @@
+{
+  // Emits react/ (gitignored; built by `prepack`). One output file per
+  // source file, so "use client" directives survive per module.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "rootDir": "react-src",
+    "outDir": "react",
+    "types": []
+  },
+  "include": ["react-src", "types/react.d.ts"]
+}

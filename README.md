@@ -43,6 +43,17 @@ npm install @akonwi/mica
 import "@akonwi/mica/mica.css";
 ```
 
+**React** — optional components for React 19+ that render the same markup
+(plain `m-*` tags also work in React; these add typed props and wire up
+enhancement modules for you):
+
+```jsx
+import "@akonwi/mica/mica.css";
+import { VStack, Card, CardBody } from "@akonwi/mica/react";
+
+<VStack gap="lg"><Card><CardBody>…</CardBody></Card></VStack>
+```
+
 **CDN** — for trying it out:
 
 ```html

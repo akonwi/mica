@@ -73,6 +73,12 @@ component map.
 4. **Framework-agnostic by absence.** No props, no events, no registration
    outside the JS modules means there is no interop surface at all. React, Svelte, a Go
    template, a Markdown SSG: identical usage.
+
+   The optional React layer (`@akonwi/mica/react`) is an *adapter over*
+   that markup, not an exception to it. Its components render exactly the
+   documented markup; stateful props drive the native elements' and
+   custom elements' own contracts; no behavior lives in React. Anything a
+   React component does, plain markup can do too.
 5. **Attributes are the vocabulary, custom properties are the escape hatch.**
    `<m-vstack gap="lg">` for the enumerated token vocabulary;
    `style="--gap: 2.5rem"` for arbitrary values. Both converge on the same

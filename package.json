@@ -8,7 +8,8 @@
     "web-components",
     "layout",
     "no-build",
-    "html-first"
+    "html-first",
+    "react"
   ],
   "homepage": "https://akonwi.io/mica/",
   "repository": {
@@ -56,6 +57,10 @@
     "./types/react": {
       "types": "./types/react.d.ts"
     },
+    "./react": {
+      "types": "./react/index.d.ts",
+      "default": "./react/index.js"
+    },
     "./header.js": {
       "types": "./header.d.ts",
       "default": "./header.js"
@@ -100,6 +105,7 @@
     "combobox.js",
     "combobox.d.ts",
     "types/react.d.ts",
+    "react/",
     "THIRD_PARTY_LICENSES.md",
     "header.js",
     "header.d.ts",
@@ -114,24 +120,43 @@
     "menu.js",
     "menu.d.ts"
   ],
-  "sideEffects": true,
+  "sideEffects": [
+    "./*.css",
+    "./*.js"
+  ],
   "devDependencies": {
+    "@types/bun": "^1.4.3",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
     "axe-core": "^4.12.1",
     "blobatar": "2.4.0",
     "entities": "^8.1.0",
     "highlight.js": "^11.12.0",
     "pixelmatch": "^7.2.0",
     "playwright": "^1.61.1",
-    "pngjs": "^7.0.0"
+    "pngjs": "^7.0.0",
+    "react": "^19",
+    "react-dom": "^19",
+    "typescript": "^7"
   },
   "scripts": {
     "build:avatar": "bun tools/build-avatar.ts",
+    "build:react": "node -e \"require('fs').rmSync('react',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "docs:build": "bun tools/build-docs.ts",
     "docs:check": "bun tools/build-docs.ts --check",
     "docs:serve": "bun run docs:build && bun tools/serve.ts",
+    "prepack": "npm run build:react",
     "snapshot": "bun tools/snapshot.ts",
     "snapshot:check": "bun tools/snapshot.ts --check",
     "snapshot:setup": "playwright install chromium webkit",
     "test": "bun tools/test.ts"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   }
 }
