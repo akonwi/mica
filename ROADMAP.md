@@ -10,12 +10,18 @@ and the enhancement modules (PROGRESSIVE.md § Framework adapters).
       tests, SSR → hydrate browser check, lazy module registration
       (`MicaModule`). Layout primitives, badge, avatar, skeleton, card,
       callout, list.
-- [ ] **Phase 2 — native behavior.** Button/variants, inputs, checkbox,
-      radio, switch, segmented, stepper, select, field (+ `field.js`),
-      fieldset, dialog (`open`/`onOpenChange` via `showModal`/`close`),
-      drawer (+ `drawer.js`), accordion (`toggle`), popover/tooltip,
-      progress/meter, data table + pagination (+ `table.js`), bottom nav,
-      stat grid.
+- [x] **Phase 2a — native behavior.** `Button` (variants, `as` → `.btn`),
+      `Checkbox` (`indeterminate`), `Switch`, `Segmented`, `Stepper`,
+      `Field`/`FieldError` (+ `field.js`), `Dialog` family + `DrawerContent`
+      (+ `drawer.js`, `invoker.js`), `Popover` family + `PopoverMenu`,
+      `Accordion` family. Shared `useNativeOpen` reconciliation, tested in
+      Chromium and WebKit incl. controlled rejection and pre-hydration
+      adoption. No wrappers for pure native elements (AGENTS.md § React
+      layer conventions).
+- [x] **Phase 2b — recipe hooks.** Data table (+ `table.js`), toolbar and
+      filters, pagination, bottom navigation, stat grid: thin polymorphic
+      parts over their `data-*` hooks. Row/cell flags (`data-selected`,
+      `data-table-sticky`) stay plain attributes.
 - [ ] **Phase 3 — JS-enhanced.** Tabs, menu, command, combobox, sidebar,
       header, breadcrumbs, toast. Prerequisites in the modules
       themselves (additive, useful without React):

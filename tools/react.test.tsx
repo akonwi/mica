@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { documentedDefaults, vocab } from "../react-src/internal/vocab.js";
+import { buttonVocab, documentedDefaults, vocab } from "../react-src/internal/vocab.js";
 import * as M from "../react-src/index.js";
 
 const root = resolve(import.meta.dir, "..");
@@ -168,13 +168,21 @@ describe("vocabulary matches mica.css", () => {
   }
 });
 
+test("button variants and sizes match mica.css", () => {
+  const css = read("mica.css");
+  for (const [attr, values] of Object.entries(buttonVocab)) {
+    const styled = new Set([...css.matchAll(new RegExp(`\\[${attr}="([^"]+)"\\]`, "g"))].map((m) => m[1]));
+    expect([...(values as readonly string[])].sort(), attr).toEqual([...styled].sort());
+  }
+});
+
 // --- 2. docs parity --------------------------------------------------
 
 const VOID = new Set(["img", "input", "br", "hr", "meta", "link", "source", "col", "wbr"]);
 
 /** Structural token stream: sorted attributes, collapsed text, no comments. */
-function normalize(html: string): string[] {
-  html = html.replace(/<!--[\s\S]*?-->/g, "");
+function normalize(html: string, drop: string[] = []): string[] {
+  html = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
   const tokens: string[] = [];
   const re = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*(\/?)>|([^<]+)/g;
   for (const [, close, name, attrs = "", selfClose, text] of html.matchAll(re)) {
@@ -191,8 +199,9 @@ function normalize(html: string): string[] {
       const k = key.toLowerCase(); // HTML attribute names are case-insensitive (dateTime)
       v = decodeHTML(v);
       if (k === "style") v = v.replace(/\s*([:;])\s*/g, "$1").replace(/;$/, "");
+      if (k === "popover" && v === "") v = "auto"; // the empty keyword is auto, per spec
       return `${k}=${JSON.stringify(v)}`;
-    });
+    }).filter((pair) => !drop.includes(pair));
     tokens.push(`<${name} ${pairs.sort().join(" ")}>`);
     if (selfClose && !VOID.has(name)) tokens.push(`</${name}>`);
   }
@@ -210,11 +219,16 @@ function docsBlock(page: string, which: number | string): string {
   return decodeHTML(found[2]);
 }
 
-const parity = (page: string, which: number | string, tree: ReactNode) =>
+/**
+ * `dropFromReact`: attributes the React component adds on purpose that the
+ * docs block omits, as `name="value"` pairs — each needs a reason at the
+ * call site.
+ */
+const parity = (page: string, which: number | string, tree: ReactNode, dropFromReact: string[] = []) =>
   test(`${page}: ${which}`, () => {
     // React 19 hoists a preload <link> for every <img>; that's React's, not ours.
     const rendered = renderToStaticMarkup(tree).replace(/<link rel="preload"[^>]*\/>/g, "");
-    expect(normalize(rendered)).toEqual(normalize(docsBlock(page, which)));
+    expect(normalize(rendered, dropFromReact)).toEqual(normalize(docsBlock(page, which)));
   });
 
 const Check = () => (
@@ -316,6 +330,161 @@ describe("renders the documented markup", () => {
   ));
 });
 
+// Invoker buttons get type="button" from React: a commandfor/popovertarget
+// button inside a form would otherwise submit it.
+const INVOKER_TYPE = ['type="button"'];
+
+describe("renders the documented markup — native behavior", () => {
+  parity("button", 0, (
+    <>
+      <M.Button variant="primary">Submit</M.Button>
+      <M.Button as="a" href="/docs">A link dressed as a button</M.Button>
+    </>
+  ));
+  parity("checkbox", 0, <label><M.Checkbox defaultChecked /> Remember me</label>);
+  parity("switch", 0, <label><M.Switch defaultChecked /> Notifications</label>);
+  parity("segmented", 0, (
+    <fieldset>
+      <legend>View</legend>
+      <M.Segmented name="view" defaultValue="list">
+        <M.SegmentedOption value="list">List</M.SegmentedOption>
+        <M.SegmentedOption value="grid">Grid</M.SegmentedOption>
+      </M.Segmented>
+    </fieldset>
+  ));
+  parity("stepper", 0, (
+    <M.Stepper aria-label="Choose date">
+      <M.StepperPrevious aria-label="Previous day">←</M.StepperPrevious>
+      <time dateTime="2026-08-21">Friday, August 21</time>
+      <M.StepperNext aria-label="Next day">→</M.StepperNext>
+      <M.StepperReset>Today</M.StepperReset>
+    </M.Stepper>
+  ));
+  parity("field", 0, (
+    <M.Field>
+      <label htmlFor="email">Email</label>
+      <input id="email" type="email" required />
+      <M.FieldError match="value-missing">Email is required.</M.FieldError>
+      <M.FieldError match="type-mismatch">Not a valid email.</M.FieldError>
+      <M.FieldError />
+    </M.Field>
+  ));
+  parity("dialog", 0, (
+    <M.Dialog id="confirm">
+      <M.DialogTrigger>Open</M.DialogTrigger>
+      <M.DialogContent>
+        <M.DialogDismiss aria-label="Close">✕</M.DialogDismiss>
+        <header>
+          <h2>Are you sure?</h2>
+          <p>This cannot be undone.</p>
+        </header>
+        <p>Any body content.</p>
+        <footer>
+          <form method="dialog">
+            <button>Cancel</button>
+            <M.Button variant="primary" value="ok">Confirm</M.Button>
+          </form>
+        </footer>
+      </M.DialogContent>
+    </M.Dialog>
+  ), INVOKER_TYPE);
+  parity("popover", 0, (
+    <>
+      <M.Popover id="menu">
+        <M.PopoverTrigger>Menu</M.PopoverTrigger>
+        <M.PopoverMenu>
+          <M.PopoverClose>Edit</M.PopoverClose>
+          <M.PopoverClose>Duplicate</M.PopoverClose>
+          <hr />
+          <M.PopoverClose data-variant="danger">Delete</M.PopoverClose>
+        </M.PopoverMenu>
+      </M.Popover>
+      <button data-tip="Saved" aria-label="Saved">Hover me</button>
+    </>
+  ), INVOKER_TYPE);
+  parity("accordion", 0, (
+    <M.Accordion name="faq">
+      <M.AccordionItem>
+        <M.AccordionSummary>Is it accessible?</M.AccordionSummary>
+        <p>Yes.</p>
+      </M.AccordionItem>
+      <M.AccordionItem>
+        <M.AccordionSummary>Is it styled?</M.AccordionSummary>
+        <p>Also yes.</p>
+      </M.AccordionItem>
+    </M.Accordion>
+  ));
+});
+
+describe("renders the documented markup — collection recipes", () => {
+  parity("data-table", "Collection markup", (
+    <M.DataTable aria-labelledby="projects-title">
+      <M.TableHeading>
+        <div><h2 id="projects-title">Projects</h2><p>Keep the work in motion.</p></div>
+        <a href="/projects/new">New project</a>
+      </M.TableHeading>
+      <M.TableScroll style={{ "--table-min-width": "36rem" }}>
+        <M.TableRegion aria-label="Projects table">
+          <M.Table>
+            <caption data-visually-hidden="">Projects and their owners</caption>
+            <thead><tr><th scope="col">Project</th><th scope="col">Owner</th></tr></thead>
+            <tbody><tr><td><a href="/projects/website">Website refresh</a></td><td>Alex Morgan</td></tr></tbody>
+          </M.Table>
+        </M.TableRegion>
+      </M.TableScroll>
+    </M.DataTable>
+  ));
+  parity("data-table", "Selection toolbar markup", (
+    <M.TableToolbar>
+      <M.TableFilters action="/projects" method="get">
+        <M.TableSearch>Search projects <input type="search" name="q" /></M.TableSearch>
+        <button>Search</button>
+      </M.TableFilters>
+      <M.TableSelection aria-label="Selected project actions" hidden>
+        <strong role="status">2 selected on this page</strong>
+        <button type="button">Archive</button>
+        <M.TableClear>Clear selection</M.TableClear>
+      </M.TableSelection>
+    </M.TableToolbar>
+  ));
+  parity("pagination", "Pagination markup", (
+    <M.TableFooter>
+      <M.PageMeta>
+        <span role="status" aria-atomic="true">1–10 of 54</span>
+        <M.PageSize>Rows per page <select name="size" defaultValue="10"><option>10</option><option>20</option></select></M.PageSize>
+      </M.PageMeta>
+      <M.Pagination aria-label="Project pages">
+        <span aria-disabled="true">← Previous</span>
+        <M.PageStatus>Page 1 of 6</M.PageStatus>
+        <M.PageNumber href="?page=1" aria-current="page" aria-label="Page 1">1</M.PageNumber>
+        <M.PageNumber href="?page=2" aria-label="Page 2">2</M.PageNumber>
+        <M.PageEllipsis>…</M.PageEllipsis>
+        <M.PageNumber href="?page=6" aria-label="Page 6">6</M.PageNumber>
+        <a href="?page=2" aria-label="Next page">Next →</a>
+      </M.Pagination>
+    </M.TableFooter>
+  ));
+  parity("bottom-navigation", "Bottom navigation markup", (
+    <M.BottomNav aria-label="Primary">
+      <a href="/home">Home</a>
+      <a href="/projects" aria-current="page">Projects</a>
+      <a href="/inbox">Inbox</a>
+      <a href="/settings">Settings</a>
+    </M.BottomNav>
+  ));
+  parity("stat-grid", 0, (
+    <M.StatGrid>
+      <M.Stat>
+        <dt>Appearances</dt>
+        <dd>
+          <data value="17">17</data>
+          <small>Season total</small>
+        </dd>
+      </M.Stat>
+    </M.StatGrid>
+  ));
+});
+
 // --- prop mapping ----------------------------------------------------
 
 describe("props map onto the attribute vocabulary", () => {
@@ -364,15 +533,19 @@ describe("packaging", () => {
     for (const f of ["index.d.ts", "layout.d.ts", "content.d.ts"]) expect(readFileSync(join(out, f), "utf8")).toBeTruthy();
     // the lazy module import resolves to the package root from react/internal/
     expect(readFileSync(join(out, "internal/modules.js"), "utf8")).toContain('import("../../avatar.js")');
-    // Server components stay server components: no hooks, and the only
-    // client code they reach is the "use client" island module.
-    for (const f of ["layout.js", "content.js"]) {
+    // Server components stay server components: a module without "use
+    // client" calls no hooks, makes no context, and takes nothing from react
+    // but createElement. Every module that does use them is marked.
+    const files = [...new Bun.Glob("**/*.js").scanSync(out)];
+    const clients = new Set(files.filter((f) => head(f) === '"use client";'));
+    expect([...clients].sort()).toEqual(
+      ["accordion.js", "choice.js", "dialog.js", "internal/modules.js", "internal/open-state.js", "popover.js"],
+    );
+    for (const f of files.filter((f) => !clients.has(f))) {
       const js = readFileSync(join(out, f), "utf8");
-      const specifiers = [...js.matchAll(/(?:from|import)\s*\(?\s*"([^"]+)"/g)].map((m) => m[1]);
-      for (const spec of specifiers) expect(["react", "react/jsx-runtime", "./internal/modules.js"]).toContain(spec);
       const named = [...js.matchAll(/import\s*\{([^}]*)\}\s*from\s*"react"/g)].flatMap((m) => m[1].split(",").map((n) => n.trim()));
       for (const name of named) expect(name, `${f} imports ${name} from react`).toBe("createElement");
-      expect(js, `${f} calls a hook`).not.toMatch(/\buse[A-Z]\w*\(/);
+      expect(js, `${f} calls a hook`).not.toMatch(/\buse(?:[A-Z]\w*)?\(|createContext\(/);
     }
   }, 60_000);
 });

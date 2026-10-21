@@ -26,6 +26,59 @@ export function Valid() {
   );
 }
 
+// A router link component, as `as` targets usually are.
+function Link({ to, ...props }: { to: string } & Omit<React.ComponentProps<"a">, "href">) {
+  return <a href={to} {...props} />;
+}
+
+export function ValidPhase2() {
+  return (
+    <>
+      <M.Button variant="primary" size="small" type="submit" ref={useRef<HTMLButtonElement>(null)} />
+      <M.Button as="a" href="/docs" variant="ghost" />
+      <M.Button as={Link} to="/docs" variant="danger" />
+      <M.Button as="input" type="submit" value="Go" size="small" />
+      <M.Checkbox indeterminate checked onChange={() => {}} />
+      <M.Switch defaultChecked name="notify" />
+      <M.Segmented name="view" value="list" onValueChange={(v: string) => v}>
+        <M.SegmentedOption value="list">List</M.SegmentedOption>
+      </M.Segmented>
+      <M.Stepper aria-label="Date"><M.StepperPrevious /><span /><M.StepperNext /><M.StepperReset /></M.Stepper>
+      <M.Field><input required /><M.FieldError match="value-missing" /><M.FieldError /></M.Field>
+      <M.Dialog open onOpenChange={(open: boolean) => open}>
+        <M.DialogTrigger>Open</M.DialogTrigger>
+        <M.DialogContent onClose={(e) => e.currentTarget.returnValue}><M.DialogDismiss aria-label="Close" /></M.DialogContent>
+        <M.DrawerContent avoidKeyboard={false}><M.DialogClose>Cancel</M.DialogClose></M.DrawerContent>
+      </M.Dialog>
+      <M.Popover><M.PopoverTrigger /><M.PopoverMenu popover="manual"><M.PopoverClose /></M.PopoverMenu></M.Popover>
+      <M.Accordion exclusive><M.AccordionItem defaultOpen onOpenChange={(o: boolean) => o}><M.AccordionSummary /></M.AccordionItem></M.Accordion>
+      <M.Accordion exclusive value={null} onValueChange={(v: string | null) => v}><M.AccordionItem value="a" /></M.Accordion>
+      <M.Segmented><M.SegmentedOption value="a" required ref={useRef<HTMLInputElement>(null)} className="seg" /></M.Segmented>
+    </>
+  );
+}
+
+export function InvalidPhase2() {
+  return (
+    <>
+      {/* @ts-expect-error no such button variant */}
+      <M.Button variant="secondary" />
+      {/* @ts-expect-error a router Link needs its own props */}
+      <M.Button as={Link} href="/docs" />
+      {/* @ts-expect-error a switch is always a checkbox */}
+      <M.Switch type="radio" />
+      {/* @ts-expect-error not a validity cause */}
+      <M.FieldError match="required" />
+      {/* @ts-expect-error open is driven through showModal, never rendered */}
+      <M.DialogContent open />
+      {/* @ts-expect-error popover state is native vocabulary */}
+      <M.PopoverContent popover="sometimes" />
+      {/* @ts-expect-error the trigger owns popovertarget */}
+      <M.PopoverTrigger popoverTarget="elsewhere" />
+    </>
+  );
+}
+
 export function Invalid() {
   return (
     <>

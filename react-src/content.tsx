@@ -1,8 +1,9 @@
 // CSS-only content components. Server-component safe. Avatar alone may
 // pull in a client island (MicaModule) — and only when `blobatar` is set.
 
-import { createElement, type ComponentProps, type ElementType, type ReactElement, type Ref } from "react";
-import type { HostProps, PartProps, Style, VocabProps } from "./internal/types.js";
+import { createElement, type ComponentProps, type ReactElement, type Ref } from "react";
+import type { HostProps, Style, VocabProps } from "./internal/types.js";
+import { part } from "./internal/part.js";
 import { MicaModule } from "./internal/modules.js";
 
 // --- Badge -----------------------------------------------------------
@@ -73,23 +74,10 @@ export function Callout(props: CalloutProps) {
   return <m-callout {...props} />;
 }
 
-/**
- * A part: renders `fallback` (or `as`) with the hook attribute. The hook is
- * applied last, so the documented contract can't be overridden by props.
- */
-function part<D extends ElementType>(displayName: string, hook: string, fallback: D) {
-  const hookProps = { [hook]: "" };
-  function Part<T extends ElementType = D>({ as, ...props }: PartProps<T>): ReactElement {
-    return createElement(as ?? fallback, { ...props, ...hookProps });
-  }
-  Part.displayName = displayName;
-  return Part;
-}
-
-export const CalloutBody = part("CalloutBody", "data-callout-body", "div");
+export const CalloutBody = part("CalloutBody", "div", { "data-callout-body": "" });
 /** Renders a paragraph; pass `as="h3"` (etc.) for the heading level that fits the page. */
-export const CalloutTitle = part("CalloutTitle", "data-callout-title", "p");
-export const CalloutActions = part("CalloutActions", "data-callout-actions", "div");
+export const CalloutTitle = part("CalloutTitle", "p", { "data-callout-title": "" });
+export const CalloutActions = part("CalloutActions", "div", { "data-callout-actions": "" });
 
 /** Trailing dismiss button. Behavior is yours: set `hidden` on the callout and move focus. */
 export function CalloutDismiss(props: Omit<ComponentProps<"button">, "style"> & { style?: Style }) {
@@ -119,11 +107,11 @@ export function ListItem(props: Omit<ComponentProps<"li">, "style"> & { style?: 
   return <li {...props} />;
 }
 
-export const ListLeading = part("ListLeading", "data-list-leading", "div");
-export const ListBody = part("ListBody", "data-list-body", "div");
+export const ListLeading = part("ListLeading", "div", { "data-list-leading": "" });
+export const ListBody = part("ListBody", "div", { "data-list-body": "" });
 /** Renders a paragraph; pass `as` for the element that fits (strong, h3, a…). */
-export const ListTitle = part("ListTitle", "data-list-title", "p");
-export const ListDescription = part("ListDescription", "data-list-description", "p");
-export const ListMeta = part("ListMeta", "data-list-meta", "div");
-export const ListActions = part("ListActions", "data-list-actions", "div");
-export const ListTrailing = part("ListTrailing", "data-list-trailing", "div");
+export const ListTitle = part("ListTitle", "p", { "data-list-title": "" });
+export const ListDescription = part("ListDescription", "p", { "data-list-description": "" });
+export const ListMeta = part("ListMeta", "div", { "data-list-meta": "" });
+export const ListActions = part("ListActions", "div", { "data-list-actions": "" });
+export const ListTrailing = part("ListTrailing", "div", { "data-list-trailing": "" });

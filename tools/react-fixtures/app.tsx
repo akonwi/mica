@@ -2,7 +2,7 @@
 // hydrated in the browser, so it imports the built package exactly as a
 // consumer would: through the `@akonwi/mica/react` export.
 import { lazy, Suspense } from "react";
-import { Avatar, Badge, Card, CardBody, CardHeader, HStack, List, ListBody, ListItem, VStack } from "@akonwi/mica/react";
+import { Avatar, Badge, Card, CardBody, CardHeader, HStack, List, ListBody, ListItem, Table, TableRegion, TableScroll, VStack } from "@akonwi/mica/react";
 
 const Late = lazy(() => import("./late.tsx"));
 
@@ -14,6 +14,11 @@ export function App() {
         <Avatar id="plain" role="img" aria-label="Plain initials">PI</Avatar>
         <Badge variant="success">Live</Badge>
       </HStack>
+      <TableScroll id="scroll" style={{ "--table-min-width": "200rem" }}>
+        <TableRegion aria-label="Wide table">
+          <Table><thead><tr><th scope="col">A very wide table</th></tr></thead><tbody><tr><td>Row</td></tr></tbody></Table>
+        </TableRegion>
+      </TableScroll>
       <Suspense fallback={<p>Loading…</p>}>
         <Late />
       </Suspense>

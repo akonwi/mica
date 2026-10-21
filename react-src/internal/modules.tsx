@@ -12,6 +12,11 @@ import { useEffect } from "react";
 
 const loaders = {
   avatar: () => import("../../avatar.js"),
+  drawer: () => import("../../drawer.js"),
+  field: () => import("../../field.js"),
+  invoker: () => import("../../invoker.js"),
+  select: () => import("../../select.js"),
+  table: () => import("../../table.js"),
 };
 
 export type MicaModuleName = keyof typeof loaders;

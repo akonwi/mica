@@ -82,7 +82,20 @@ declare module 'react' {
         duration?: string | number
       }>
       'm-field': MicaElement
-      'm-error': MicaElement<{ active?: boolean }>
+      'm-error': MicaElement<{
+        active?: boolean
+        match?:
+          | 'value-missing'
+          | 'type-mismatch'
+          | 'pattern-mismatch'
+          | 'too-long'
+          | 'too-short'
+          | 'range-underflow'
+          | 'range-overflow'
+          | 'step-mismatch'
+          | 'bad-input'
+          | 'custom-error'
+      }>
       'm-menu': MicaElement<{ align?: 'start' | 'end' }>
       'm-command-palette': MicaElement<{ filter?: 'manual' }>
       'm-command-list': MicaElement<{ dividers?: boolean }>

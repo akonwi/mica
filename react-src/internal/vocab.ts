@@ -34,6 +34,15 @@ export const vocab = {
   "m-card-body": { flush: Bool, divider: Bool },
   "m-card-footer": { divider: Bool },
   "m-skeleton": {},
+  "m-segmented": {},
+  "m-stepper": {},
+  "m-table-scroll": {},
+} as const;
+
+/** data-variant / data-size on button and .btn (native elements, so not in `vocab`). */
+export const buttonVocab = {
+  "data-variant": ["primary", "ghost", "danger"],
+  "data-size": ["small", "large"],
 } as const;
 
 /** Values the docs name explicitly but the CSS styles by omission. */

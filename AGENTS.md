@@ -82,6 +82,37 @@ to come from: CSS-only / native behavior / JS-enhanced),
    prototype pages in `mockups/` only when a concept needs interaction
    to judge.
 
+## React layer conventions
+
+- **What gets a component:** only where mica adds something JSX can't
+  say directly — vocabulary (`data-variant` → `variant`), anatomy (parts),
+  wiring (shared ids, module loading), or state native attributes can't
+  carry (`indeterminate`, open state). Pure native elements (input,
+  textarea, radio, select, fieldset, progress, meter, `data-tip`) get no
+  wrapper; the docs show plain JSX.
+- **Props mirror markup.** Attribute names and values unchanged; kebab
+  becomes camelCase. Native defaults stay native (`Button` type is
+  submit) — except invoker buttons, which set `type="button"` because a
+  `commandfor`/`popovertarget` button in a form would submit it.
+- **Composition:** compound parts under a provider that renders no DOM and
+  owns ids and state (`Dialog`, `Popover`, `Accordion`, `Segmented`);
+  explicit variant components over mode booleans (`DrawerContent`,
+  `PopoverMenu`, `DialogDismiss`). Flat named exports, never `Dialog.Content`:
+  a server component can't dot into a `"use client"` module.
+- **Native open state** goes through `internal/open-state.ts`
+  (`useNativeOpen`): the element reports user actions, props drive the
+  element's own API, a rejecting controlled parent wins, no echoes, and a
+  user who acted before hydration is adopted (StrictMode-safe). State
+  that is really one value lives on the provider, not the items — an
+  exclusive `Accordion` owns `value`, so items can't fight; a write guard
+  stops (and reports) any fight the platform can't settle. `suppressHydrationWarning`
+  is allowed only on an element whose attributes a module or the user may
+  legitimately change before hydration (seeded avatar, dialog, details),
+  with a comment saying which.
+- **Server vs client:** a module without `"use client"` uses no hooks or
+  context (the build test enforces it). Enhancement modules load only
+  through `MicaModule`/`useMicaModule`, never at import time.
+
 ## CSS conventions
 
 - **Tokens for every design decision.** Components reference semantic roles
