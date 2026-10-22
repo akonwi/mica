@@ -5,7 +5,7 @@
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Usage</h2>
 <p>Add <code>data-navigation-menu</code> to the header’s direct native <code>nav</code>. Mix ordinary links with native <code>details</code> groups. Import <code>header.js</code> for floating desktop panels and responsive collapse.</p>
-<pre tabindex="0" aria-label="Navigation menu markup"><code>&lt;script type="module" src="header.js"&gt;&lt;/script&gt;
+<pre tabindex="0" aria-label="Navigation menu markup" data-code="usage"><code>&lt;script type="module" src="header.js"&gt;&lt;/script&gt;
 &lt;header&gt;
   &lt;m-header align="end"&gt;
     &lt;a data-brand href="/"&gt;Acme&lt;/a&gt;
@@ -30,7 +30,7 @@
 <section><m-vstack gap="md"><h2>Richer panels</h2>
 <p>Panel contents are your HTML: links, descriptions, headings, and layouts. A plain link works without a description. No icons are required or supplied. Use <code>aria-current="page"</code> on the actual destination.</p>
 <p>Compose a responsive <code>m-grid</code> inside a panel, or author a grid that becomes one column when the header collapses. For a native intrinsic grid, set <code>--min</code> to the minimum column width.</p>
-<pre tabindex="0" aria-label="Grouped panel markup"><code>&lt;div data-nav-panel&gt;
+<pre tabindex="0" aria-label="Grouped panel markup" data-code="grouped"><code>&lt;div data-nav-panel&gt;
   &lt;m-grid style="--min: 14rem"&gt;
     &lt;section&gt;
       &lt;h2&gt;Workspace&lt;/h2&gt;
@@ -44,7 +44,7 @@
 &lt;/div&gt;</code></pre>
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Behavior and accessibility</h2>
-<ul><li>Click, touch, Enter, or Space toggles a native disclosure. Enhancement keeps one top-level group open.</li><li>Tab and Shift+Tab follow normal link order. Escape closes a group and focuses its summary. A second Escape closes the mobile Menu.</li><li>Clicking outside, moving focus outside the navigation, or following an unprevented link closes the panels. Modified link clicks retain normal browser behavior.</li><li>On desktop, panels align with their trigger, clamp to the viewport, and flip above when space requires it. They use fixed positioning, not the top layer; avoid transformed or clipping ancestors around the header.</li><li>On narrow headers, groups expand inline inside the existing scrollable Menu. Resizing restores focus to a visible control.</li><li>Without JavaScript, groups remain native disclosures in the wrapping header. Optional shared <code>name</code> attributes provide native exclusivity; use a unique name per header.</li></ul>
+<ul><li>Click, touch, Enter, or Space toggles a native disclosure. Enhancement keeps one top-level group open.</li><li>Tab and Shift+Tab follow normal link order. Escape closes a group and focuses its summary. A second Escape closes the mobile Menu.</li><li>Clicking outside, moving focus outside the navigation, or following a link closes the panels, including a link a client-side router prevents. Modified link clicks retain normal browser behavior.</li><li>On desktop, panels align with their trigger, clamp to the viewport, and flip above when space requires it. They use fixed positioning, not the top layer; avoid transformed or clipping ancestors around the header.</li><li>On narrow headers, groups expand inline inside the existing scrollable Menu. Resizing restores focus to a visible control.</li><li>Without JavaScript, groups remain native disclosures in the wrapping header. Optional shared <code>name</code> attributes provide native exclusivity; use a unique name per header.</li><li>Groups added or removed after enhancement, for example by a framework re-render, join or leave the exclusive set.</li></ul>
 <p>These are site navigation links, so do not add <code>role="menu"</code> or <code>menuitem</code>. Cascading fly-out submenus and hover-to-open behavior are outside this pattern. Use grouped panels for another level of organization.</p>
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>API</h2>

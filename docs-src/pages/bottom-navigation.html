@@ -6,7 +6,7 @@
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Usage</h2>
 <p>Use a named native <code>nav</code> with direct links. Mark the current destination with <code>aria-current="page"</code>. No script or custom element registration is needed.</p>
-<pre tabindex="0" aria-label="Bottom navigation markup"><code>&lt;nav data-bottom-nav aria-label="Primary"&gt;
+<pre tabindex="0" aria-label="Bottom navigation markup" data-code="usage"><code>&lt;nav data-bottom-nav aria-label="Primary"&gt;
   &lt;a href="/home"&gt;Home&lt;/a&gt;
   &lt;a href="/projects" aria-current="page"&gt;Projects&lt;/a&gt;
   &lt;a href="/inbox"&gt;Inbox&lt;/a&gt;
@@ -14,7 +14,7 @@
 &lt;/nav&gt;</code></pre>
 <p>Links receive equal width. Text-only navigation uses a compact target height; adding <code>data-bottom-icon</code> opts the whole bar into taller icon-and-label sizing. Keep labels short and visible.</p>
 <h3>Optional icons and badges</h3>
-<pre tabindex="0" aria-label="Bottom navigation icon markup"><code>&lt;a href="/inbox" aria-label="Inbox, 3 unread"&gt;
+<pre tabindex="0" aria-label="Bottom navigation icon markup" data-code="icon"><code>&lt;a href="/inbox" aria-label="Inbox, 3 unread"&gt;
   &lt;svg data-bottom-icon aria-hidden="true" viewBox="0 0 24 24"&gt;
     &lt;!-- Your icon paths --&gt;
   &lt;/svg&gt;
@@ -24,7 +24,7 @@
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Keeping the bar at the bottom</h2>
 <p>The component stays in normal flow. Give it the last row of a viewport-height shell, with a scrolling main region. This reserves its actual height, including safe-area padding and wrapped labels.</p>
-<pre tabindex="0" aria-label="Bottom navigation app shell"><code>&lt;meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"&gt;
+<pre tabindex="0" aria-label="Bottom navigation app shell" data-code="shell"><code>&lt;meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"&gt;
 &lt;div class="app"&gt;
   &lt;header&gt;…&lt;/header&gt;
   &lt;main&gt;…&lt;/main&gt;

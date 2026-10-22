@@ -2,7 +2,7 @@
   <section>
     <m-vstack gap="md">
       <h2>Examples</h2>
-      <div class="specimen">
+      <div class="specimen" data-example="examples">
         <m-vstack gap="lg">
           <div>
             <h3>Default</h3>
@@ -42,7 +42,7 @@
   <section>
     <m-vstack gap="md">
       <h2>Basic usage</h2>
-      <pre><code>&lt;m-tabs variant=&quot;underline&quot;&gt;
+      <pre data-code="usage"><code>&lt;m-tabs variant=&quot;underline&quot;&gt;
   &lt;nav aria-label=&quot;Leader category&quot;&gt;
     &lt;button&gt;Overall&lt;/button&gt;
     &lt;button selected&gt;Attacking&lt;/button&gt; &lt;!-- optional initial --&gt;
@@ -83,8 +83,17 @@
       <div class="module-note">
         <h3><code>tabs.js</code></h3>
         <p>Optional enhancement that registers <code>m-tabs</code>. It wires <code>tablist</code>, <code>tab</code>, and <code>tabpanel</code> roles; <code>aria-selected</code>; roving tabindex; Arrow Left/Right, Home, and End keys with automatic activation; selected-tab reveal; and position-aware overflow markers.</p>
-        <pre><code>&lt;script type=&quot;module&quot; src=&quot;mica/tabs.js&quot;&gt;&lt;/script&gt;</code></pre>
+        <pre data-code="module"><code>&lt;script type=&quot;module&quot; src=&quot;mica/tabs.js&quot;&gt;&lt;/script&gt;</code></pre>
         <p>Without the module, the nav is inert and every panel renders in order: complete, readable content rather than a CSS-only fake.</p>
+      </div>
+      <div class="api-block">
+        <h3>Script interface</h3>
+        <table class="api-table"><thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead><tbody>
+          <tr><td><code>m-on-change</code></td><td>event, bubbles</td><td>Fires when the user selects a different tab by click or key. <code>detail.index</code> is the new tab's position. Other components fire their own <code>m-on-change</code> (a combobox in a panel, nested tabs), so check <code>event.target</code> is your tabs element.</td></tr>
+          <tr><td><code>selectedIndex</code></td><td>read-only number</td><td>Position of the selected tab, or <code>-1</code> before enhancement.</td></tr>
+          <tr><td><code>select(index)</code></td><td>method</td><td>Selects a tab from script. Silent: it fires no <code>m-on-change</code>, like setting a native value. An index with no tab is ignored.</td></tr>
+        </tbody></table>
+        <p>Tabs and panels may be added or removed after enhancement, for example by a framework or a server fragment. The element rescans and keeps the current selection; changes inside a panel don't trigger a rescan. If the selected tab is removed, the element falls back to the first tab without an event: the script that removed it picks the next selection.</p>
       </div>
     </m-vstack>
   </section>
@@ -100,7 +109,7 @@
     <m-vstack gap="md">
       <h2>Horizontal overflow</h2>
       <p>Tab labels never wrap. When the rail is narrower than its tabs, the nav scrolls horizontally with contained overscroll. With <code>tabs.js</code>, a direction marker fades in only on a side with more tabs, selecting a partially visible tab brings it fully into view, and an initial <code>selected</code> tab past the edge is scrolled into view on load. The scrollbar stays hidden, but touch, wheel, and keyboard scrolling still work.</p>
-      <div class="specimen">
+      <div class="specimen" data-example="overflow">
         <m-tabs variant="underline" style="max-inline-size: 20rem">
           <nav aria-label="Constrained leader category">
             <button>Overall</button>

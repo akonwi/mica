@@ -59,6 +59,31 @@ m-sidebar-layout[data-m-sidebar-mobile] .docs-toolbar {
   border: 1px solid var(--color-border);
 }
 
+/* HTML | React: which edition of a component page you're reading. */
+.edition-switch {
+  display: flex;
+  gap: var(--space-md);
+  padding-block-start: var(--space-xs);
+  font-size: var(--text-sm);
+}
+.edition-switch a {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+.edition-switch a[aria-current="page"] {
+  color: var(--color-text);
+  text-decoration: underline 1px;
+  text-underline-offset: 0.3em;
+}
+
+/* JSX | HTML on a React edition code block (m-tabs; both show without tabs.js). */
+.code-switch > nav {
+  font-size: var(--text-sm);
+}
+.code-switch > section > pre {
+  margin-block: 0;
+}
+
 .pager {
   padding-block-start: var(--space-md);
   border-block-start: 1px solid var(--color-border);

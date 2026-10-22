@@ -36,6 +36,19 @@ to come from: CSS-only / native behavior / JS-enhanced),
   `index.html`, `docs/*`, and `llms.txt` are ignored generated outputs:
   run `bun run docs:build`, never edit or commit them. `bun run docs:check`
   checks local output when needed.
+- `docs-src/react/` — the React edition of the docs (`docs/react/`,
+  generated). Per page: `examples.tsx` (live examples, keyed by the HTML
+  page's `data-example` markers), `code/<key>.tsx` (the JSX side of each
+  `<pre data-code>` block; must render the HTML side's markup, intentional
+  differences declared in `export const parity`), optional `behavior.ts`.
+  `examples/<name>/` is the React version of `examples/<name>.html`. The
+  contract is documented at the top of `tools/docs-react.tsx`; the build
+  fails on a marker without its React side and vice versa. Changing a
+  docs example or code block means changing its React side in step.
+  `bun tools/react-docs-check.ts [slug…]` compares the editions (pixels,
+  behavior, console) in Chromium and WebKit; island links are written
+  relative to `docs/react/`. Pixels only see closed examples: a page that
+  opens overlays needs a `behavior.ts` that records `surfaces()`.
 - `tools/serve.ts` — Bun dev server on :8471 with caching disabled. Run it
   with `bun run docs:serve`, which builds the docs first; generic static
   servers may serve stale files.

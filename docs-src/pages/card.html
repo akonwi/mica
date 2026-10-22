@@ -5,7 +5,7 @@
 <p><a href="../examples/cards.html">Open the complete example</a> for notes, standings, prose, forms, and a body-only card, in both themes and narrow layouts.</p>
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Usage</h2>
-<pre tabindex="0" aria-label="Card anatomy"><code>&lt;m-card&gt;
+<pre tabindex="0" aria-label="Card anatomy" data-code="anatomy"><code>&lt;m-card&gt;
   &lt;m-card-header&gt;
     &lt;div&gt;&lt;h3&gt;Match observations&lt;/h3&gt;&lt;p&gt;Private notes&lt;/p&gt;&lt;/div&gt;
     &lt;button type="button"&gt;Add note&lt;/button&gt;
@@ -22,7 +22,7 @@
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Padded and flush bodies</h2>
 <p><code>m-card-body</code> adds padding for prose, fields, and other inset content. <code>m-card-body flush</code> removes that padding so the child owns spacing. Use it for lists, tables, tab groups, or full-width media.</p>
-<pre tabindex="0" aria-label="Flush list composition"><code>&lt;m-card&gt;
+<pre tabindex="0" aria-label="Flush list composition" data-code="flush-list"><code>&lt;m-card&gt;
   &lt;m-card-header&gt;&lt;h3&gt;My notes&lt;/h3&gt;&lt;/m-card-header&gt;
   &lt;m-card-body flush divider&gt;
     &lt;ol data-list role="list"&gt;

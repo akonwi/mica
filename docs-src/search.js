@@ -1,5 +1,6 @@
-import '../command.js';
 // Docs-only search: a native modal with a combobox/listbox interaction.
+// command.js loads on first open, like the index: a page's own examples
+// must load it themselves (the React edition's check relies on that).
 const dialog = document.getElementById('docs-search');
 const input = document.getElementById('docs-search-input');
 const list = document.getElementById('docs-search-results');
@@ -55,7 +56,7 @@ function render() {
 async function load() {
   if(index){render();return;}
   status.textContent='Loading search…';retry.hidden=true;
-  if(!loading) loading=fetch(new URL('search-index.json',import.meta.url)).then(response=>{
+  if(!loading) loading=import('../command.js').then(()=>fetch(new URL('search-index.json',import.meta.url))).then(response=>{
     if(!response.ok)throw new Error('Search index unavailable');return response.json();
   }).then(data=>{if(!Array.isArray(data))throw new Error('Invalid search index');index=data;}).finally(()=>{loading=null;});
   try {await loading;render();}

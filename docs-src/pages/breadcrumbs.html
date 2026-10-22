@@ -5,7 +5,7 @@
 <p><a href="../examples/breadcrumbs.html">Open the full example</a> for narrow-width, dark-theme, and RTL controls.</p>
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Usage</h2>
-<pre tabindex="0" aria-label="Breadcrumb markup"><code>&lt;nav data-breadcrumbs aria-label="Breadcrumb"&gt;
+<pre tabindex="0" aria-label="Breadcrumb markup" data-code="usage"><code>&lt;nav data-breadcrumbs aria-label="Breadcrumb"&gt;
   &lt;ol role="list"&gt;
     &lt;li&gt;&lt;a href="/projects"&gt;Projects&lt;/a&gt;&lt;/li&gt;
     &lt;li&gt;&lt;span aria-current="page"&gt;Website refresh&lt;/span&gt;&lt;/li&gt;
@@ -16,7 +16,7 @@
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Collapsed ancestors</h2>
 <p>For a deep hierarchy, author the earlier ancestors inside a disclosure at the beginning of the list. Keep the immediate parent and current page visible. The native disclosure still opens and closes without JavaScript.</p>
-<pre tabindex="0" aria-label="Ancestor disclosure markup"><code>&lt;script type="module" src="breadcrumbs.js"&gt;&lt;/script&gt;
+<pre tabindex="0" aria-label="Ancestor disclosure markup" data-code="overflow"><code>&lt;script type="module" src="breadcrumbs.js"&gt;&lt;/script&gt;
 &lt;nav data-breadcrumbs aria-label="Breadcrumb"&gt;
   &lt;ol role="list"&gt;
     &lt;li&gt;
@@ -34,7 +34,7 @@
     &lt;li&gt;&lt;span aria-current="page"&gt;Website refresh&lt;/span&gt;&lt;/li&gt;
   &lt;/ol&gt;
 &lt;/nav&gt;</code></pre>
-<p>The optional module enhances each <code>m-breadcrumb-overflow</code> instance. It positions the panel within the viewport and flips above when needed, adds Escape with summary focus restoration, and closes on outside click, focus leaving, or an unprevented link activation. Modified link clicks retain browser behavior.</p>
+<p>The optional module enhances each <code>m-breadcrumb-overflow</code> instance. It positions the panel within the viewport and flips above when needed, adds Escape with summary focus restoration, and closes on outside click, focus leaving, or a link activation, including one a client-side router prevents. Modified link clicks retain browser behavior.</p>
 <p>Tab and Shift+Tab use native focus order. These are navigation links, not an ARIA menu widget. The module generates no content and does not change routes.</p>
 <p>Without the module, the panel opens beneath its summary using CSS positioning. It does not automatically clamp to viewport edges or dismiss on Escape/outside click. Place the disclosure first and avoid clipping ancestors. Enhanced panels use fixed positioning, not the top layer; transformed ancestors can change their containing block.</p>
 </m-vstack></section>

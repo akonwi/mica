@@ -5,7 +5,7 @@
 <p><a href="../examples/lists.html">Open the complete example</a> for editable sample notes, files, and people. See <a href="card.html">cards</a> for the same list inside a shared surface.</p>
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Usage</h2>
-<pre tabindex="0" aria-label="List markup"><code>&lt;ol data-list role="list"&gt;
+<pre tabindex="0" aria-label="List markup" data-code="usage"><code>&lt;ol data-list role="list"&gt;
   &lt;li&gt;
     &lt;div data-list-body&gt;
       &lt;p&gt;The midfield stayed compact after the break.&lt;/p&gt;
@@ -23,7 +23,7 @@
 <p>These are ordinary lists, not listboxes, menus, or grids. There is no row-wide click target, hover fill, keyboard controller, selection state, or generated icon. Author native links and buttons for actions. Give repeated action buttons record-specific accessible names; keep decorative icons hidden from assistive technology.</p>
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Dividers and composition</h2>
-<pre tabindex="0" aria-label="Divider opt-out"><code>&lt;ul data-list role="list"&gt;…&lt;/ul&gt;
+<pre tabindex="0" aria-label="Divider opt-out" data-code="dividers"><code>&lt;ul data-list role="list"&gt;…&lt;/ul&gt;
 &lt;ul data-list data-dividers="none" role="list"&gt;…&lt;/ul&gt;</code></pre>
 <p>Inset dividers are the default. Opt out with <code>data-dividers="none"</code>; only their paint changes, preserving row spacing. Omit the attribute to restore dividers. The list has no outer border or background.</p>
 <p>Set <code>--list-inset</code> on the list to inset both its rows and dividers. Its default is zero, suitable for a page or an already-padded parent. Inside a direct <code>m-card-body flush</code>, Mica uses the card’s <code>--card-pad</code> automatically. Dividers remain aligned with content rather than spanning the outer card.</p>

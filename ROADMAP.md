@@ -42,8 +42,17 @@ and the enhancement modules (PROGRESSIVE.md § Framework adapters).
         anatomy plus a removal guard (PROGRESSIVE.md § Framework adapters,
         rule 3). Pending confirmation that this is the chosen trade over
         changing the modules' anatomy.
-- [ ] **Phase 4 — docs.** A React page, and a React snippet beside the
-      markup on every component page.
+- [x] **Phase 4 — docs.** A permanent React edition (`docs/react/`):
+      every component page and example app has a React version, with
+      live examples server-rendered and hydrated as islands, and a
+      JSX | HTML switch on every code block. The HTML page stays the
+      source of prose and API tables. `tools/react-docs-check.ts` holds
+      the editions together: pixel-identical examples, matching
+      behavior step by step, in Chromium and WebKit. Guide pages
+      (index, accessibility, preset, tokens, theme builder) stay
+      HTML-only.
+  - [ ] A React getting-started section (install, CSS import, first
+        component) — the index page doesn't introduce the React layer.
 
 ## Backlog — feel-polish modules (heavier JS)
 

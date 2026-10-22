@@ -1,5 +1,5 @@
 <section><m-vstack gap="md"><h2>Example</h2>
-<div style="border: 1px solid var(--color-border); "><m-header>
+<div style="border: 1px solid var(--color-border); " data-example="wide"><m-header>
   <a data-brand href="../index.html">mica</a>
   <nav id="header-wide" aria-label="Header example">
     <a href="../index.html">Overview</a>
@@ -14,7 +14,7 @@
 </m-vstack></section>
 
 <section><m-vstack gap="md"><h2>Right-aligned links</h2>
-<div style="border: 1px solid var(--color-border); "><m-header align="end">
+<div style="border: 1px solid var(--color-border); " data-example="end"><m-header align="end">
   <a data-brand href="../index.html">mica</a>
   <nav id="header-end" aria-label="Right-aligned example">
     <a href="../index.html">Overview</a>
@@ -29,7 +29,7 @@
 </m-vstack></section>
 
 <section><m-vstack gap="md"><h2>Narrow container</h2>
-<div style="border: 1px solid var(--color-border); max-inline-size: 23.4375rem;"><m-header>
+<div style="border: 1px solid var(--color-border); max-inline-size: 23.4375rem;" data-example="narrow"><m-header>
   <a data-brand href="../index.html">mica</a>
   <nav id="header-narrow" aria-label="Narrow example">
     <a href="../index.html">Overview</a>
@@ -48,7 +48,7 @@
 <section id="usage"><m-vstack gap="md">
 <h2>Basic usage</h2>
 <p>Use a native <code>header</code> around <code>m-header</code> for the page banner. The custom element supplies layout and styling. Import the optional module for responsive collapse.</p>
-<pre tabindex="0" aria-label="Header markup"><code>&lt;script type=&quot;module&quot; src=&quot;header.js&quot;&gt;&lt;/script&gt;
+<pre tabindex="0" aria-label="Header markup" data-code="usage"><code>&lt;script type=&quot;module&quot; src=&quot;header.js&quot;&gt;&lt;/script&gt;
 &lt;header&gt;
 &lt;m-header align=&quot;end&quot;&gt;
   &lt;a data-brand href=&quot;../index.html&quot;&gt;mica&lt;/a&gt;
@@ -97,6 +97,7 @@
 <p><code>header.js</code> registers <code>m-header</code>. Below a container content width of <code>40rem</code>, it turns the same authored nav into an automatic native popover and exposes the Menu button. The desktop action group moves out of the tab order with its hidden presentation. The module does not create links, clone navigation, choose the current page, or handle routing.</p>
 <p>The panel aligns with the header, opens above when there is more room there, and scrolls internally if necessary. Escape and outside clicks dismiss it through the browser. Following a link also closes it; modified clicks retain normal new-tab behavior. On resize, focus moves out of any content being hidden to the Menu button, or from the disappearing Menu button to the first navigation link.</p>
 <p>Omit the import or the Menu trigger to keep a wrapping inline header. Without JavaScript or Popover support, primary navigation remains visible and native links still work. Keep the nav free of an authored <code>popover</code> attribute; the module manages it only while collapsed. No custom events are emitted.</p>
+<p>The nav and Menu button may be added, removed, or replaced after enhancement, for example by a framework re-render. The header rescans when they change. Other changes, such as adding a link, keep the current state, including an open Menu.</p>
 </m-vstack></section>
 
 <section><m-vstack gap="md"><h2>Accessibility and composition</h2>

@@ -1,0 +1,19 @@
+{
+  // Typecheck and resolution for the React docs pages (docs-src/react/).
+  // Snippets import "@akonwi/mica/react" exactly as readers will; here it
+  // resolves to the source, so the docs never need a package build.
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "types": ["bun"],
+    "paths": { "@akonwi/mica/react": ["../../react-src/index.ts"] }
+  },
+  "include": ["./**/*.ts", "./**/*.tsx", "../../types/react.d.ts"]
+}

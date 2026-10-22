@@ -666,6 +666,15 @@ describe("packaging", () => {
     expect(run.exitCode).toBe(0);
   }, 60_000);
 
+  // The React docs (docs-src/react/): examples and every snippet readers
+  // see, against the package's own types. Script-block replacements are
+  // checked only here (they're shown, not compared to markup).
+  test("React docs pages and snippets typecheck", () => {
+    const run = tsc("-p", "docs-src/react/tsconfig.json");
+    expect(run.stdout.toString() + run.stderr.toString()).toBe("");
+    expect(run.exitCode).toBe(0);
+  }, 60_000);
+
   test('build emits per-file, with "use client" only on client modules', () => {
     const out = mkdtempSync(join(tmpdir(), "mica-react-"));
     const run = tsc("-p", "tsconfig.build.json", "--outDir", out);

@@ -1,10 +1,10 @@
 <section><m-vstack gap="md"><h2>Page navigation</h2>
-<div data-table-footer><span data-page-meta>11–20 of 54</span><nav data-pagination aria-label="Pagination example"><a href="?page=1" aria-label="Previous page">← Previous</a><span data-page-status>Page 2 of 6</span><a data-page-number href="?page=1" aria-label="Page 1">1</a><a data-page-number href="?page=2" aria-current="page" aria-label="Page 2">2</a><a data-page-number href="?page=3" aria-label="Page 3">3</a><span data-page-ellipsis aria-hidden="true">…</span><a data-page-number href="?page=6" aria-label="Page 6">6</a><a href="?page=3" aria-label="Next page">Next →</a></nav></div>
+<div data-example="example"><div data-table-footer><span data-page-meta>11–20 of 54</span><nav data-pagination aria-label="Pagination example"><a href="?page=1" aria-label="Previous page">← Previous</a><span data-page-status>Page 2 of 6</span><a data-page-number href="?page=1" aria-label="Page 1">1</a><a data-page-number href="?page=2" aria-current="page" aria-label="Page 2">2</a><a data-page-number href="?page=3" aria-label="Page 3">3</a><span data-page-ellipsis aria-hidden="true">…</span><a data-page-number href="?page=6" aria-label="Page 6">6</a><a href="?page=3" aria-label="Next page">Next →</a></nav></div></div>
 <p>Native links with a quiet current-page fill. Use real destination URLs for server navigation, or native buttons with your application’s page-change handlers. No Mica script is needed.</p>
 <p><a href="../examples/data-table.html">Try pagination in the complete collection example</a>, including result counts, rows per page, search, sorting, and selection. See <a href="data-table.html">data tables</a> for how these pieces work together.</p>
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Markup</h2>
-<pre tabindex="0" aria-label="Pagination markup"><code>&lt;footer data-table-footer&gt;
+<pre tabindex="0" aria-label="Pagination markup" data-code="usage"><code>&lt;footer data-table-footer&gt;
   &lt;div data-page-meta&gt;
     &lt;span role="status" aria-atomic="true"&gt;1–10 of 54&lt;/span&gt;
     &lt;label data-page-size&gt;Rows per page
