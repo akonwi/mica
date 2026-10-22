@@ -103,10 +103,6 @@ export function List({ ordered, dividers, ...props }: ListProps): ReactElement {
   });
 }
 
-export function ListItem(props: Omit<ComponentProps<"li">, "style"> & { style?: Style }) {
-  return <li {...props} />;
-}
-
 export const ListLeading = part("ListLeading", "div", { "data-list-leading": "" });
 export const ListBody = part("ListBody", "div", { "data-list-body": "" });
 /** Renders a paragraph; pass `as` for the element that fits (strong, h3, a…). */

@@ -22,6 +22,9 @@ assert(build.exitCode === 0, "build:react failed");
 // Only now import the fixture: it resolves @akonwi/mica/react to the fresh build.
 const { App } = await import("./react-fixtures/app.tsx");
 const { Fight, Interactive } = await import("./react-fixtures/interactive.tsx");
+const { Enhanced } = await import("./react-fixtures/enhanced.tsx");
+const { gatedReady } = await import("./react-fixtures/gated.tsx");
+const { Shell } = await import("./react-fixtures/shell.tsx");
 
 const out = mkdtempSync(join(tmpdir(), "mica-react-check-"));
 const bundle = await Bun.build({
@@ -47,6 +50,8 @@ const pages: Record<string, string> = {
   "/": await page(<App />),
   "/interactive": await page(<Interactive />),
   "/fight": await page(<Fight />),
+  "/enhanced": await page(<Enhanced />),
+  "/shell": await page(<Shell />),
 };
 const server = Bun.serve({
   port: 0,
@@ -83,6 +88,14 @@ try {
           null,
           { timeout: 5000 },
         );
+        await page.waitForFunction(
+          () => ["tabs-main", "tabs-late"].every((id) => (document.getElementById(id) as any).selectedIndex === 1),
+          null,
+          { timeout: 5000 },
+        );
+        // Gated modules: enhanced in the root and in the late boundary, with
+        // no hydration mismatch (asserted with the problems below).
+        await page.waitForFunction(gatedReady, ["main", "late"], { timeout: 5000 });
         // let the late boundary finish hydrating before reading problems
         await page.waitForFunction(() => document.getElementById("late")!.textContent === "LH");
         await page.waitForTimeout(250);
@@ -104,7 +117,7 @@ try {
         assert(state.gap === state.spaceLg, `${label}: VStack gap ${state.gap} != --space-lg ${state.spaceLg}`);
         assert(!state.plainPainted, `${label}: avatar without blobatar was painted`);
         assert(state.list, `${label}: List markup missing`);
-        console.log(`react ${label}: hydrated clean, gap ${state.gap}, avatar.js + table.js registered`);
+        console.log(`react ${label}: hydrated clean, gap ${state.gap}, avatar/table/tabs registered, combobox/menu/command/header/sidebar gated through hydration`);
         await page.close();
       }
 
@@ -250,6 +263,155 @@ try {
         await p.close();
         console.log(`react ${name} pre-hydration: user's ${native ? "dialog and " : ""}accordion state adopted`);
       }
+      }
+
+
+      // --- JS-enhanced: modules own behavior, React drives and listens ----
+      for (const strict of [false, true]) {
+        const name = `${engine.name()}${strict ? " strict" : ""}`;
+        const p = await browser.newPage();
+        const problems = watch(p);
+        await p.goto(`http://localhost:${server.port}/enhanced${strict ? "?strict" : ""}`);
+        const sel = (id: string) => `document.getElementById("${id}").selectedIndex`;
+        await until(p, `window.__hydrated && ${sel("tabs-plain")} === 1 && ${sel("tabs-ctl")} === 1`, "tabs selected through the element");
+        const tabState = (s: string) => `document.getElementById("tab-state").textContent === "${s}"`;
+
+        // tabs: user click reports; prop drives; rejecting parent wins; runtime tab works
+        await p.click("#tabs-ctl >> text=A");
+        await until(p, `${tabState("a")} && ${sel("tabs-ctl")} === 0`, "tab click");
+        await p.click("#tabs-ctl >> text=B");
+        await until(p, `${tabState("b")}`, "tab click b");
+        await p.click("#tab-set-a");
+        await until(p, `${sel("tabs-ctl")} === 0`, "tab via prop");
+        assert(JSON.stringify(await logOf(p, "tab:")) === JSON.stringify(["tab:a", "tab:b"]), `${name}: prop-driven tab echoed ${await logOf(p, "tab:")}`);
+        await p.click("#tab-reject");
+        await p.click("#tabs-ctl >> text=B");
+        await until(p, `window.__log.filter(e => e === "tab:b").length === 2`, "rejected click reported");
+        await p.waitForTimeout(100);
+        assert(await p.evaluate((s) => eval(s), `${sel("tabs-ctl")} === 0 && ${tabState("a")}`), `${name}: rejecting parent did not keep tab A`);
+        await p.click("#tab-grow");
+        await until(p, `document.querySelector("#tabs-ctl nav button:last-child").getAttribute("role") === "tab"`, "runtime tab enhanced");
+        await p.click("#tabs-ctl >> text=C");
+        await until(p, `${tabState("c")} && ${sel("tabs-ctl")} === 2 && !document.querySelector("#tabs-ctl > section:last-of-type").hidden`, "runtime tab selectable");
+        await p.keyboard.press("Home");
+        await until(p, `${tabState("a")}`, "keys after runtime tab");
+        // A tab added and selected in the same commit (before the module's
+        // structure observer runs) is selected, with only its panel shown.
+        const only = (i: number) =>
+          `[...document.querySelectorAll("#tabs-ctl > section")].map(s => s.hidden).join() === [0,1,2].map(j => j !== ${i}).join()`;
+        await p.click("#tab-drop");
+        await until(p, `document.querySelectorAll("#tabs-ctl nav button").length === 2 && ${sel("tabs-ctl")} === 0`, "tab dropped");
+        await p.click("#tab-grow-select");
+        await until(p, `${tabState("c")} && ${sel("tabs-ctl")} === 2 && ${only(2)}`, "tab added and selected in one commit");
+        // The selected tab removed and re-added: the unchanged value applies again.
+        await p.click("#tab-drop");
+        await until(p, `document.querySelectorAll("#tabs-ctl nav button").length === 2 && ${tabState("c")}`, "selected tab dropped");
+        await p.click("#tab-grow");
+        await until(p, `${sel("tabs-ctl")} === 2 && ${only(2)}`, "value applies when its tab returns");
+
+        // menu: popover state through the Popover; module roles; submenu
+        await p.click("#more");
+        await until(p, `document.getElementById("actions").matches(":popover-open") && window.__log.includes("menu:true") && document.getElementById("open-file").getAttribute("role") === "menuitem"`, "menu open + enhanced");
+        await p.click("#reassign");
+        await until(p, `document.getElementById("people").matches(":popover-open")`, "submenu");
+        await p.click("#alex");
+        await until(p, `window.__log.includes("alex") && !document.getElementById("actions").matches(":popover-open") && window.__log.includes("menu:false")`, "menu item closes menu");
+
+        // command: filtering hides non-matches; empty state
+        await until(p, `!document.getElementById("command-input").hidden`, "command input revealed");
+        await p.fill("#command-input", "new");
+        await until(p, `!document.getElementById("cmd-create").hidden && document.getElementById("cmd-settings").hidden`, "command keyword filter");
+        await p.fill("#command-input", "zzz");
+        await until(p, `!document.getElementById("command-empty").hidden`, "command empty");
+        await p.fill("#command-input", "");
+
+        // combobox: status moved into the popup, then React updates it and
+        // inserts a sibling before the input — no crash; choice reaches state
+        await p.click("#city-status");
+        await p.click("#city-input");
+        await p.keyboard.type("p");
+        await until(p, `document.querySelector("#city [data-combobox-popup] > [role=status]")?.textContent === "Searching…"`, "status moved + updated");
+        await p.$eval("#city-hint-toggle", (b: HTMLElement) => b.click()); // popup covers it; the point is the React update
+        await until(p, `!!document.getElementById("city-hint") && !!document.getElementById("city-hint-end")`, "siblings inserted after enhancement");
+        await p.$eval("#city-status", (b: HTMLElement) => b.click());
+        await until(p, `document.querySelector("#city [data-combobox-popup] > [role=status]").hidden`, "status hidden via prop");
+        await p.$eval("#city-hint-toggle", (b: HTMLElement) => b.click()); // popup covers it; the point is the React update
+        await until(p, `!document.getElementById("city-hint") && !document.getElementById("city-hint-end")`, "siblings removed after enhancement");
+        await p.keyboard.press("Escape");
+        await p.click("#city-input");
+        await p.keyboard.press("ArrowDown");
+        await p.keyboard.press("Enter");
+        await until(p, `document.getElementById("city-state").textContent === document.getElementById("city-input").value && window.__log.some(e => e.startsWith("city:"))`, "combobox choice → controlled input + onOptionSelect");
+
+        // breadcrumbs: module ready; disclosure opens
+        await until(p, `document.querySelector("m-breadcrumb-overflow").hasAttribute("data-m-breadcrumb-ready")`, "breadcrumbs.js");
+        await p.click("#crumbs-more summary");
+        await until(p, `document.querySelector("#crumbs-more details").open`, "breadcrumb overflow");
+        await p.keyboard.press("Escape");
+        await until(p, `!document.querySelector("#crumbs-more details").open`, "breadcrumb Escape");
+
+        // toast: lazy toast.js, shown in the top layer
+        await p.click("#toast");
+        await until(p, `[...document.querySelectorAll("m-toast")].some(t => t.matches(":popover-open") && t.textContent.includes("Saved"))`, "toast()");
+
+        const errors = await p.evaluate(() => (window as any).__errors as string[]);
+        assert(!errors.length && !problems.length, `${name} enhanced: ${[...errors, ...problems].join(" | ")}`);
+        await p.close();
+        console.log(`react ${name} enhanced: tabs/menu/command/combobox/breadcrumbs/toast driven through their modules`);
+      }
+
+      // --- navigation shell: header.js and sidebar.js own state ------------
+      for (const strict of [false, true]) {
+        const name = `${engine.name()}${strict ? " strict" : ""}`;
+        const p = await browser.newPage();
+        const problems = watch(p);
+        await p.goto(`http://localhost:${server.port}/shell${strict ? "?strict" : ""}`);
+        const shellState = (s: string) => `document.getElementById("shell-state").textContent === "${s}"`;
+        await until(p, `window.__hydrated && ${shellState("true:false")} && window.__log.includes("toggle:true:false")`, "sidebar state reported");
+        await until(p, `document.querySelector("#shell-header > nav").hasAttribute("data-m-navigation-ready")`, "header enhanced");
+        assert(await p.getAttribute("#shell-toggle", "aria-controls") === "shell-sidebar", `${name}: toggle not wired`);
+
+        // desktop rail through the toggle; the module reports, React renders it
+        await p.click("#shell-toggle");
+        await until(p, `${shellState("false:false")} && document.getElementById("shell").hasAttribute("data-m-sidebar-rail")`, "rail");
+        await p.click("#shell-toggle");
+        await until(p, `${shellState("true:false")}`, "expanded again");
+
+        // a navigation group rendered later joins the exclusive set
+        await p.click("#add-group");
+        await p.click("#group-two summary");
+        await p.click("#group-one summary");
+        await until(p, `!document.getElementById("group-two").open && document.getElementById("group-one").open`, "late group exclusive");
+        await p.click("#add-group"); // outside click closes groups
+
+        // mobile: the panel moves into the dialog; useSidebar().open drives it
+        await p.click("#narrow");
+        await until(p, `${shellState("false:true")} && document.getElementById("shell-sidebar").parentElement.matches("dialog")`, "mobile mode");
+        await p.click("#shell-open");
+        await until(p, `${shellState("true:true")} && document.querySelector("#shell dialog").open`, "opened through useSidebar");
+        await p.keyboard.press("Escape");
+        await until(p, `${shellState("false:true")}`, "Escape closed");
+        const toggles = await logOf(p, "toggle:");
+        assert(JSON.stringify(toggles) === JSON.stringify(["toggle:true:false", "toggle:false:false", "toggle:true:false", "toggle:false:true", "toggle:true:true", "toggle:false:true"]), `${name}: toggles ${toggles}`);
+
+        // A layout client-rendered later still hears its first report.
+        await p.click("#mount-second");
+        await until(p, `document.getElementById("second")?.hasAttribute("data-m-sidebar-ready")`, "second layout enhanced");
+        await p.waitForTimeout(100);
+        assert(JSON.stringify(await logOf(p, "second:")) === JSON.stringify(["second:true:false"]), `${name}: second layout reports ${await logOf(p, "second:")}`);
+
+        // Dropping the Sidebar while it lives in the dialog: no React crash,
+        // the panel is gone, and the contract violation is reported.
+        assert(!problems.length, `${name} shell before drop: ${problems.join(" | ")}`);
+        await p.click("#drop-sidebar");
+        await until(p, `!document.getElementById("shell-sidebar")`, "sidebar dropped");
+        await p.waitForTimeout(100);
+        const contract = problems.filter((m) => m.includes("must render for its <SidebarLayout>'s whole life"));
+        assert(contract.length === 1 && problems.length === 1, `${name} drop: ${problems.join(" | ")}`);
+        const errors = await p.evaluate(() => (window as any).__errors as string[]);
+        assert(!errors.length, `${name} shell: ${errors.join(" | ")}`);
+        await p.close();
+        console.log(`react ${name} shell: sidebar state/rail/mobile via sidebar.js, late nav group, drop guarded`);
       }
 
       // --- a fight the browser can't settle ends, loudly -------------------

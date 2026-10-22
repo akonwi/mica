@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef, CSSProperties, ElementType, HTMLAttributes, Ref } from "react";
-import type { vocab } from "./vocab.js";
+import type { fullVocab } from "./vocab.js";
 
 /** `style` that also accepts mica's custom-property escape hatch: `{ "--gap": "2.5rem" }`. */
 export type Style = CSSProperties | (CSSProperties & { [custom: `--${string}`]: string | number | undefined });
@@ -19,7 +19,7 @@ export type PartProps<T extends ElementType> = { as?: T } & Omit<ComponentPropsW
 
 // --- props derived from the vocabulary --------------------------------
 
-type V = typeof vocab;
+type V = typeof fullVocab;
 type Camel<S extends string> = S extends `${infer H}-${infer T}` ? `${H}${Capitalize<Camel<T>>}` : S;
 export type PropType<X> = X extends readonly (infer U)[] ? U : X extends true ? boolean : X extends StringConstructor ? string : never;
 

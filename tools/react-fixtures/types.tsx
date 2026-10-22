@@ -58,6 +58,80 @@ export function ValidPhase2() {
   );
 }
 
+export function ValidPhase3() {
+  return (
+    <>
+      <M.Tabs value="a" onValueChange={(v: string) => v} variant="underline">
+        <M.TabsList aria-label="x"><M.Tab value="a">A</M.Tab></M.TabsList>
+        <M.TabsPanel value="a" />
+      </M.Tabs>
+      <M.Popover>
+        <M.PopoverTrigger />
+        <M.Menu align="end" aria-label="Actions"><M.MenuBack /><M.MenuHeading as="h3" /></M.Menu>
+        <M.ContextMenuTarget as="article" tabIndex={0} />
+      </M.Popover>
+      <M.CommandPalette filter="manual">
+        <M.CommandInput aria-label="Find" />
+        <M.CommandList dividers><M.CommandGroup><M.CommandItem keywords="x" onClick={() => {}} /><M.CommandItem as="a" href="/" /></M.CommandGroup></M.CommandList>
+        <M.CommandEmpty />
+      </M.CommandPalette>
+      <M.Combobox filter="manual" status={null} onOptionSelect={(o: M.ComboboxOption) => o.key}>
+        <M.ComboboxInput value="" onChange={() => {}} /><M.ComboboxOptions><option value="x" data-key="k" /></M.ComboboxOptions>
+      </M.Combobox>
+      <M.Breadcrumbs aria-label="Breadcrumb"><M.BreadcrumbOverflow label="More" /><li><M.BreadcrumbCurrent>Here</M.BreadcrumbCurrent></li></M.Breadcrumbs>
+      <M.Header align="end" navId="site">
+        <M.HeaderBrand href="/" /><M.HeaderNav aria-label="Primary" /><M.HeaderActions /><M.HeaderMenuButton />
+      </M.Header>
+      <M.Header><M.NavigationMenu aria-label="Primary"><details><summary /><M.NavigationPanel /></details></M.NavigationMenu></M.Header>
+      <M.SidebarLayout sidebarId="s" dialogLabel="Nav" variant="inset" collapse="icon" persist="false" onToggle={(s: M.SidebarState) => s.expanded}>
+        <M.Sidebar>
+          <M.SidebarClose aria-label="Close" />
+          <M.SidebarItem href="/"><M.SidebarIcon /><M.SidebarLabel /><M.SidebarBadge /></M.SidebarItem>
+          <details><M.SidebarItem as="summary"><M.SidebarChevron /></M.SidebarItem><M.SidebarSubnav /></details>
+        </M.Sidebar>
+        <M.SidebarMain as="section"><M.SidebarToggle aria-label="Toggle" /></M.SidebarMain>
+      </M.SidebarLayout>
+    </>
+  );
+}
+export function SidebarStatus() {
+  const { state, open, close, toggle } = M.useSidebar();
+  void [open, close, toggle];
+  return state === null ? null : <p>{state.mobile ? "mobile" : "desktop"} {String(state.expanded)}</p>;
+}
+void M.toast("Saved", { variant: "success", duration: 3000 });
+
+export function InvalidPhase3() {
+  return (
+    <>
+      {/* @ts-expect-error tabs values are strings */}
+      <M.Tabs value={1} />
+      {/* @ts-expect-error a Tab needs a value */}
+      <M.Tab>A</M.Tab>
+      {/* @ts-expect-error align is start | end */}
+      <M.Menu align="center" />
+      {/* @ts-expect-error filter is manual or omitted */}
+      <M.CommandPalette filter="fuzzy" />
+      {/* @ts-expect-error the input's list is wired by Combobox */}
+      <M.ComboboxInput list="elsewhere" />
+      {/* @ts-expect-error the overflow needs an accessible label */}
+      <M.BreadcrumbOverflow />
+      {/* @ts-expect-error header align is start | end */}
+      <M.Header align="center" />
+      {/* @ts-expect-error the header wires the menu button */}
+      <M.HeaderMenuButton popoverTarget="elsewhere" />
+      {/* @ts-expect-error the header owns the nav id */}
+      <M.HeaderNav id="elsewhere" />
+      {/* @ts-expect-error the sidebar needs an id and a dialog name */}
+      <M.SidebarLayout />
+      {/* @ts-expect-error collapse is icon or omitted */}
+      <M.SidebarLayout sidebarId="s" dialogLabel="d" collapse="rail" />
+      {/* @ts-expect-error persist only opts out */}
+      <M.SidebarLayout sidebarId="s" dialogLabel="d" persist="true" />
+    </>
+  );
+}
+
 export function InvalidPhase2() {
   return (
     <>
@@ -106,10 +180,10 @@ export function Invalid() {
 // what mica.css styles — no missing values, and no extras that do nothing.
 // A mismatch names the tag in the error.
 import type { DetailedHTMLProps, HTMLAttributes, JSX } from "react";
-import type { vocab } from "../../react-src/internal/vocab.js";
+import type { fullVocab } from "../../react-src/internal/vocab.js";
 import type { PropType } from "../../react-src/internal/types.js";
 
-type V = typeof vocab;
+type V = typeof fullVocab;
 type Base = DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>;
 type Typings<Tag extends keyof V> = {
   [K in Exclude<keyof JSX.IntrinsicElements[Tag], keyof Base>]-?: NonNullable<JSX.IntrinsicElements[Tag][K]>;

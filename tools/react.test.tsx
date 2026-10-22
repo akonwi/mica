@@ -10,11 +10,12 @@
 //      build emits, and "use client" lands only where it should.
 import { describe, expect, test } from "bun:test";
 import { decodeHTML } from "entities";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { normalize, type Drop } from "./markup-parity.js";
 import { buttonVocab, documentedDefaults, vocab } from "../react-src/internal/vocab.js";
 import * as M from "../react-src/index.js";
 
@@ -178,36 +179,6 @@ test("button variants and sizes match mica.css", () => {
 
 // --- 2. docs parity --------------------------------------------------
 
-const VOID = new Set(["img", "input", "br", "hr", "meta", "link", "source", "col", "wbr"]);
-
-/** Structural token stream: sorted attributes, collapsed text, no comments. */
-function normalize(html: string, drop: string[] = []): string[] {
-  html = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
-  const tokens: string[] = [];
-  const re = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*(\/?)>|([^<]+)/g;
-  for (const [, close, name, attrs = "", selfClose, text] of html.matchAll(re)) {
-    if (text !== undefined) {
-      const t = decodeHTML(text).replace(/\s+/g, " ").trim();
-      if (t) tokens.push(`#${t}`);
-      continue;
-    }
-    if (close) {
-      if (!VOID.has(name)) tokens.push(`</${name}>`);
-      continue;
-    }
-    const pairs = [...attrs.matchAll(/([^\s=]+)(?:="([^"]*)")?/g)].map(([, key, v = ""]) => {
-      const k = key.toLowerCase(); // HTML attribute names are case-insensitive (dateTime)
-      v = decodeHTML(v);
-      if (k === "style") v = v.replace(/\s*([:;])\s*/g, "$1").replace(/;$/, "");
-      if (k === "popover" && v === "") v = "auto"; // the empty keyword is auto, per spec
-      return `${k}=${JSON.stringify(v)}`;
-    }).filter((pair) => !drop.includes(pair));
-    tokens.push(`<${name} ${pairs.sort().join(" ")}>`);
-    if (selfClose && !VOID.has(name)) tokens.push(`</${name}>`);
-  }
-  return tokens;
-}
-
 function docsBlock(page: string, which: number | string): string {
   const html = read(`docs-src/pages/${page}.html`);
   const blocks = [...html.matchAll(/<pre([^>]*)><code(?: class="[^"]*")?>([\s\S]*?)<\/code><\/pre>/g)];
@@ -221,14 +192,19 @@ function docsBlock(page: string, which: number | string): string {
 
 /**
  * `dropFromReact`: attributes the React component adds on purpose that the
- * docs block omits, as `name="value"` pairs — each needs a reason at the
- * call site.
+ * docs block omits — exact pairs, whole attributes by name (generated
+ * ids), or type="button" on invoker buttons only. Each needs a reason at
+ * the call site.
  */
-const parity = (page: string, which: number | string, tree: ReactNode, dropFromReact: string[] = []) =>
+const parity = (page: string, which: number | string, tree: ReactNode, dropFromReact: Drop = {}) =>
   test(`${page}: ${which}`, () => {
     // React 19 hoists a preload <link> for every <img>; that's React's, not ours.
     const rendered = renderToStaticMarkup(tree).replace(/<link rel="preload"[^>]*\/>/g, "");
-    expect(normalize(rendered, dropFromReact)).toEqual(normalize(docsBlock(page, which)));
+    // Drops apply to both sides; React output just never has the docs-only ones.
+    // data-m-pending is the hydration gate: present only in server output,
+    // removed by React right after hydrating (asserted separately below).
+    const drop = { ...dropFromReact, pairs: [...(dropFromReact.pairs ?? []), 'data-m-pending=""'] };
+    expect(normalize(rendered, drop)).toEqual(normalize(docsBlock(page, which), drop));
   });
 
 const Check = () => (
@@ -291,8 +267,8 @@ describe("renders the documented markup", () => {
       <M.CardHeader><h3>My notes</h3></M.CardHeader>
       <M.CardBody flush divider>
         <M.List ordered>
-          <M.ListItem><M.ListBody><p>First observation…</p></M.ListBody></M.ListItem>
-          <M.ListItem><M.ListBody><p>Second observation…</p></M.ListBody></M.ListItem>
+          <li><M.ListBody><p>First observation…</p></M.ListBody></li>
+          <li><M.ListBody><p>Second observation…</p></M.ListBody></li>
         </M.List>
       </M.CardBody>
     </M.Card>
@@ -315,7 +291,7 @@ describe("renders the documented markup", () => {
   ));
   parity("list", "List markup", (
     <M.List ordered>
-      <M.ListItem>
+      <li>
         <M.ListBody>
           <p>The midfield stayed compact after the break.</p>
           <M.ListMeta>
@@ -325,14 +301,14 @@ describe("renders the documented markup", () => {
             </M.ListActions>
           </M.ListMeta>
         </M.ListBody>
-      </M.ListItem>
+      </li>
     </M.List>
   ));
 });
 
 // Invoker buttons get type="button" from React: a commandfor/popovertarget
 // button inside a form would otherwise submit it.
-const INVOKER_TYPE = ['type="button"'];
+const INVOKER_TYPE: Drop = { invokerType: true };
 
 describe("renders the documented markup — native behavior", () => {
   parity("button", 0, (
@@ -485,6 +461,173 @@ describe("renders the documented markup — collection recipes", () => {
   ));
 });
 
+describe("hydration gate", () => {
+  // Server output marks exactly the hosts of modules that change markup
+  // React hydrates (combobox, command, menu, tabs, sidebar, header); each
+  // module waits while the attribute is present. A client-only render
+  // never has it (tools/react-browser-check.tsx checks removal).
+  test("server output marks the enhanced hosts, and only them", () => {
+    const html = renderToStaticMarkup(
+      <>
+        <M.Tabs defaultValue="a"><M.TabsList aria-label="t"><M.Tab value="a">A</M.Tab></M.TabsList><M.TabsPanel value="a">a</M.TabsPanel></M.Tabs>
+        <M.Popover><M.PopoverTrigger>Open</M.PopoverTrigger><M.Menu><button>Act</button></M.Menu></M.Popover>
+        <M.Popover><M.PopoverTrigger>Open</M.PopoverTrigger><M.PopoverContent>Plain</M.PopoverContent></M.Popover>
+        <M.CommandPalette><M.CommandList /></M.CommandPalette>
+        <M.Combobox><M.ComboboxInput aria-label="c" /><M.ComboboxOptions /></M.Combobox>
+        <M.Header><M.HeaderNav aria-label="n" /><M.HeaderMenuButton>Menu</M.HeaderMenuButton></M.Header>
+        <M.SidebarLayout sidebarId="s" dialogLabel="d"><M.Sidebar /><M.SidebarMain /></M.SidebarLayout>
+      </>,
+    );
+    const marked = [...html.matchAll(/<([a-z-]+)(?=[^>]*\sdata-m-pending="")/g)].map((m) => m[1]);
+    expect(marked.sort()).toEqual(["m-combobox", "m-command-palette", "m-header", "m-menu", "m-sidebar-layout", "m-tabs"]);
+  });
+});
+
+describe("renders the documented markup — JS-enhanced", () => {
+  // Tabs pair by value through generated ids and aria-controls (the docs'
+  // documented alternative to positional pairing); tab buttons get
+  // type="button" so they never submit. The initial tab is selected through
+  // the element, not the `selected` attribute (React can't write it on a
+  // button), so the docs' authored `selected` is excluded.
+  parity("tabs", 0, (
+    <M.Tabs variant="underline" defaultValue="attacking">
+      <M.TabsList aria-label="Leader category">
+        <M.Tab value="overall">Overall</M.Tab>
+        <M.Tab value="attacking">Attacking</M.Tab>
+      </M.TabsList>
+      <M.TabsPanel value="overall">…overall panel…</M.TabsPanel>
+      <M.TabsPanel value="attacking">…attacking panel…</M.TabsPanel>
+    </M.Tabs>
+  ), { names: ["id", "aria-controls"], pairs: ['type="button"', 'selected=""'] });
+  parity("menu", 0, (
+    <M.Popover id="actions">
+      <M.PopoverTrigger>More</M.PopoverTrigger>
+      <M.Menu align="end" aria-label="File actions">
+        <button type="button">Open file</button>
+        <M.Popover id="people">
+          <M.PopoverTrigger>
+            <span>Reassign</span><span aria-hidden="true">›</span>
+          </M.PopoverTrigger>
+          <M.Menu aria-label="Reassign to">
+            <M.MenuBack>← Back</M.MenuBack>
+            <button type="button">Alex Morgan</button>
+          </M.Menu>
+        </M.Popover>
+        <hr />
+        <button disabled>Download original</button>
+      </M.Menu>
+    </M.Popover>
+  ), { invokerType: true, pairs: ['type="button"'] }); // MenuBack also defaults to type="button"
+  parity("command", 0, (
+    <M.CommandPalette>
+      <header>
+        <M.CommandInput aria-label="Find a command" />
+      </header>
+      <M.CommandList dividers aria-label="Commands">
+        <M.CommandGroup>
+          <h3>Workspace</h3>
+          <M.CommandItem keywords="add new">
+            <span>Create project<small>Start something new.</small></span>
+          </M.CommandItem>
+          <M.CommandItem as="a" href="/settings"><span>Settings</span></M.CommandItem>
+        </M.CommandGroup>
+      </M.CommandList>
+      <M.CommandEmpty>No matching commands.</M.CommandEmpty>
+    </M.CommandPalette>
+  ));
+  // The input/datalist pairing uses a generated id.
+  parity("combobox", 0, (
+    <M.Combobox>
+      <M.ComboboxInput placeholder="Language…" />
+      <M.ComboboxOptions>
+        <option>Ard</option>
+        <option>Go</option>
+      </M.ComboboxOptions>
+    </M.Combobox>
+  ), { names: ["list", "id"] });
+  parity("breadcrumbs", "Breadcrumb markup", (
+    <M.Breadcrumbs aria-label="Breadcrumb">
+      <li><a href="/projects">Projects</a></li>
+      <li><M.BreadcrumbCurrent>Website refresh</M.BreadcrumbCurrent></li>
+    </M.Breadcrumbs>
+  ));
+  parity("breadcrumbs", "Ancestor disclosure markup", (
+    <M.Breadcrumbs aria-label="Breadcrumb">
+      <M.BreadcrumbOverflow label="Show ancestor pages">
+        <li><a href="/">Workspace</a></li>
+        <li><a href="/team">Design team</a></li>
+      </M.BreadcrumbOverflow>
+      <li><a href="/projects">Projects</a></li>
+      <li><M.BreadcrumbCurrent>Website refresh</M.BreadcrumbCurrent></li>
+    </M.Breadcrumbs>
+  ));
+
+  // The layout renders the empty mobile dialog and wires toggles by
+  // sidebarId; parts stamp the hooks and type="button".
+  parity("sidebar", "Sidebar markup", (
+    <M.SidebarLayout variant="docked" sidebarId="app-sidebar" dialogLabel="Workspace navigation">
+      <M.Sidebar>
+        <header role="presentation">
+          <M.SidebarItem href="/">Your app</M.SidebarItem>
+          <M.SidebarClose aria-label="Close navigation">×</M.SidebarClose>
+        </header>
+        <nav aria-label="Workspace">
+          <section>
+            <h2>Workspace</h2>
+            <M.SidebarItem href="/overview" aria-current="page">Overview</M.SidebarItem>
+            <M.SidebarItem href="/projects">Projects</M.SidebarItem>
+          </section>
+        </nav>
+        <footer role="presentation"><M.SidebarItem href="/account">Account</M.SidebarItem></footer>
+      </M.Sidebar>
+      <M.SidebarMain>
+        <header>
+          <M.SidebarToggle aria-label="Toggle navigation">Navigation</M.SidebarToggle>
+        </header>
+        <main>…page content…</main>
+      </M.SidebarMain>
+    </M.SidebarLayout>
+  ));
+
+  parity("header", "Header markup", (
+    <header>
+      <M.Header align="end" navId="primary-nav">
+        <M.HeaderBrand href="../index.html">mica</M.HeaderBrand>
+        <M.HeaderNav aria-label="Primary">
+          <a href="../index.html">Overview</a>
+          <a href="button.html">Components</a>
+          <a href="header.html" aria-current="page">Navigation</a>
+          <a data-compact="" href="#usage">Get started</a>
+        </M.HeaderNav>
+        <M.HeaderActions><a className="btn" data-variant="primary" href="#usage">Get started</a></M.HeaderActions>
+        <M.HeaderMenuButton>Menu</M.HeaderMenuButton>
+      </M.Header>
+    </header>
+  ));
+
+  parity("navigation-menu", "Navigation menu markup", (
+    <header>
+      <M.Header align="end" navId="primary">
+        <M.HeaderBrand href="/">Acme</M.HeaderBrand>
+        <M.NavigationMenu aria-label="Primary">
+          <details>
+            <summary>Product</summary>
+            <M.NavigationPanel style={{ "--nav-panel-width": "17rem" }}>
+              <a href="/projects" aria-current="page">
+                <strong>Projects</strong>
+                <small>Keep every project moving.</small>
+              </a>
+              <a href="/teams">Teams</a>
+            </M.NavigationPanel>
+          </details>
+          <a href="/pricing">Pricing</a>
+        </M.NavigationMenu>
+        <M.HeaderMenuButton>Menu</M.HeaderMenuButton>
+      </M.Header>
+    </header>
+  ));
+});
+
 // --- prop mapping ----------------------------------------------------
 
 describe("props map onto the attribute vocabulary", () => {
@@ -532,14 +675,14 @@ describe("packaging", () => {
     for (const f of ["index.js", "layout.js", "content.js"]) expect(head(f)).not.toContain("use client");
     for (const f of ["index.d.ts", "layout.d.ts", "content.d.ts"]) expect(readFileSync(join(out, f), "utf8")).toBeTruthy();
     // the lazy module import resolves to the package root from react/internal/
-    expect(readFileSync(join(out, "internal/modules.js"), "utf8")).toContain('import("../../avatar.js")');
+    expect(readFileSync(join(out, "internal/loaders.js"), "utf8")).toContain('import("../../avatar.js")');
     // Server components stay server components: a module without "use
     // client" calls no hooks, makes no context, and takes nothing from react
     // but createElement. Every module that does use them is marked.
     const files = [...new Bun.Glob("**/*.js").scanSync(out)];
     const clients = new Set(files.filter((f) => head(f) === '"use client";'));
     expect([...clients].sort()).toEqual(
-      ["accordion.js", "choice.js", "dialog.js", "internal/modules.js", "internal/open-state.js", "popover.js"],
+      ["accordion.js", "choice.js", "combobox.js", "dialog.js", "header.js", "internal/modules.js", "internal/open-state.js", "internal/pending.js", "menu.js", "popover.js", "sidebar.js", "tabs.js"],
     );
     for (const f of files.filter((f) => !clients.has(f))) {
       const js = readFileSync(join(out, f), "utf8");
@@ -548,4 +691,39 @@ describe("packaging", () => {
       expect(js, `${f} calls a hook`).not.toMatch(/\buse(?:[A-Z]\w*)?\(|createContext\(/);
     }
   }, 60_000);
+
+  // A consumer's program sees every shipped declaration together, and many
+  // don't skip lib checks. Two modules once declared the same global event
+  // with different types (TS2717), invisible under this repo's
+  // skipLibCheck. Build next to the modules (react/internal/loaders.d.ts
+  // reaches ../../*.js) and typecheck a consumer that imports everything.
+  test("shipped declarations typecheck together without skipLibCheck", () => {
+    const out = join(root, ".react-typecheck");
+    rmSync(out, { recursive: true, force: true });
+    try {
+      const build = tsc("-p", "tsconfig.build.json", "--outDir", out);
+      expect(build.stdout.toString() + build.stderr.toString()).toBe("");
+      const modules = [...new Bun.Glob("*.d.ts").scanSync(root)].map((f) => f.replace(/\.d\.ts$/, ".js"));
+      expect(modules.length).toBeGreaterThan(10);
+      writeFileSync(
+        join(out, "consumer.tsx"),
+        [
+          'import * as M from "./index.js";',
+          ...modules.map((m) => `import "../${m}";`),
+          'import type {} from "../types/react.d.ts";',
+          "export const all = M;",
+          'export const tabs = document.createElement("m-tabs").selectedIndex;',
+        ].join("\n"),
+      );
+      const run = tsc(
+        "--ignoreConfig", "--noEmit", "--strict", "--skipLibCheck", "false", "--allowImportingTsExtensions",
+        "--target", "es2022", "--module", "esnext", "--moduleResolution", "bundler",
+        "--jsx", "react-jsx", "--lib", "es2022,dom,dom.iterable", "--types", "react",
+        join(out, "consumer.tsx"),
+      );
+      expect(run.stdout.toString() + run.stderr.toString()).toBe("");
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  }, 90_000);
 });

@@ -112,6 +112,21 @@ to come from: CSS-only / native behavior / JS-enhanced),
 - **Server vs client:** a module without `"use client"` uses no hooks or
   context (the build test enforces it). Enhancement modules load only
   through `MicaModule`/`useMicaModule`, never at import time.
+- **Enhanced hosts carry the hydration gate.** A host whose module changes
+  markup spreads `usePending()` (or renders through `PendingHost` from a
+  server-safe file): `data-m-pending` during SSR and hydration only. A new
+  module that writes or moves markup must skip a pending host and enhance
+  on its removal; prove it with a late-boundary fixture
+  (`tools/react-fixtures/gated.tsx`) that fails without the gate.
+- **Module events** are `m-on-<what>`, bubbling, with a `detail`
+  (`m-on-change`, `m-on-toggle`). Type them on the element's interface,
+  never in the global `HTMLElementEventMap`: names repeat across modules,
+  and conflicting globals break consumers who check libraries
+  (`tools/react.test.tsx` typechecks every `.d.ts` together with
+  `skipLibCheck: false`). Listeners check `event.target`.
+- **Module-read attributes** that the CSS doesn't style go in
+  `moduleVocab` (`internal/vocab.ts`); `fullVocab` merges both per tag and
+  `types/react.d.ts` must equal it.
 
 ## CSS conventions
 

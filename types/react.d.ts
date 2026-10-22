@@ -56,7 +56,7 @@ declare module 'react' {
       // components
       'm-segmented': MicaElement
       'm-sidebar': MicaElement
-      'm-sidebar-layout': MicaElement<{ variant?: 'docked' | 'inset'; collapse?: 'icon' }>
+      'm-sidebar-layout': MicaElement<{ variant?: 'docked' | 'inset'; collapse?: 'icon'; persist?: 'false' }>
       'm-table-scroll': MicaElement
       'm-breadcrumb-overflow': MicaElement
       'm-header': MicaElement<{ align?: 'start' | 'end' }>
@@ -100,7 +100,7 @@ declare module 'react' {
       'm-command-palette': MicaElement<{ filter?: 'manual' }>
       'm-command-list': MicaElement<{ dividers?: boolean }>
       'm-command-group': MicaElement
-      'm-combobox': MicaElement & { filter?: 'manual' }
+      'm-combobox': MicaElement<{ filter?: 'manual' }>
     }
   }
 }

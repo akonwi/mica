@@ -22,14 +22,26 @@ and the enhancement modules (PROGRESSIVE.md § Framework adapters).
       filters, pagination, bottom navigation, stat grid: thin polymorphic
       parts over their `data-*` hooks. Row/cell flags (`data-selected`,
       `data-table-sticky`) stay plain attributes.
-- [ ] **Phase 3 — JS-enhanced.** Tabs, menu, command, combobox, sidebar,
-      header, breadcrumbs, toast. Prerequisites in the modules
-      themselves (additive, useful without React):
-  - [ ] Change events where a controlled prop needs one (tabs selection,
-        sidebar open/collapse; audit the rest).
-  - [ ] Stop re-parenting React-owned nodes: `sidebar.js` moves the
-        sidebar into a dialog on mobile; `combobox.js` moves the authored
-        status element into its popup. Both throw on React reconcile.
+- [x] **Phase 3a — JS-enhanced.** `Tabs` (string values, controlled),
+      `Menu` (+ submenus via nested `Popover`), `CommandPalette`,
+      `Combobox`, `Breadcrumbs`, lazy `toast()`.
+- [x] **Phase 3b — navigation shell.** `Header`, `HeaderNav`,
+      `NavigationMenu`, `HeaderMenuButton`, `SidebarLayout` (+ `onToggle`,
+      `useSidebar`), `Sidebar`, `SidebarToggle`, and the header/sidebar
+      parts.
+- Module prerequisites (additive, useful without React):
+  - [x] Change events: `tabs.js` `m-on-change`, `sidebar.js` `m-on-toggle`.
+        Audit done: header groups and menus report through native
+        `toggle`; combobox already fired `m-on-change`.
+  - [x] Hydration gate: `data-m-pending` on tabs, combobox, command,
+        menu, header, sidebar.
+  - [x] Re-rendered anatomy: tabs and header rescan; sidebar finds
+        toggles at click time.
+  - [ ] Re-parenting: kept rather than removed. The combobox status and
+        sidebar panel moves are made safe by a fixed position in the React
+        anatomy plus a removal guard (PROGRESSIVE.md § Framework adapters,
+        rule 3). Pending confirmation that this is the chosen trade over
+        changing the modules' anatomy.
 - [ ] **Phase 4 — docs.** A React page, and a React snippet beside the
       markup on every component page.
 

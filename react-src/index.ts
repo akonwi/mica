@@ -12,6 +12,10 @@ export * from "./content.js";
 export * from "./controls.js";
 export * from "./field.js";
 export * from "./recipes.js";
+export * from "./command.js";
+export * from "./breadcrumbs.js";
+export * from "./toast.js";
+export * from "./navigation.js";
 
 export { Checkbox, Segmented, SegmentedOption } from "./choice.js";
 export type { CheckboxProps, SegmentedProps, SegmentedOptionProps } from "./choice.js";
@@ -21,6 +25,17 @@ export { Popover, PopoverTrigger, PopoverClose, PopoverContent, PopoverMenu } fr
 export type { PopoverProps, PopoverContentProps } from "./popover.js";
 export { Accordion, AccordionItem, AccordionSummary } from "./accordion.js";
 export type { AccordionProps, AccordionItemProps } from "./accordion.js";
+
+export { Tabs, TabsList, Tab, TabsPanel } from "./tabs.js";
+export type { TabsProps, TabProps, TabsPanelProps } from "./tabs.js";
+export { Menu, MenuBack, MenuHeading, ContextMenuTarget } from "./menu.js";
+export type { MenuProps } from "./menu.js";
+export { Combobox, ComboboxInput, ComboboxOptions } from "./combobox.js";
+export type { ComboboxProps, ComboboxOption } from "./combobox.js";
+export { Header, HeaderNav, NavigationMenu, HeaderMenuButton } from "./header.js";
+export type { HeaderProps } from "./header.js";
+export { SidebarLayout, Sidebar, SidebarToggle, useSidebar } from "./sidebar.js";
+export type { SidebarLayoutProps, SidebarState } from "./sidebar.js";
 
 export { MicaModule, useMicaModule, type MicaModuleName } from "./internal/modules.js";
 export type { HostProps, PartProps, Style } from "./internal/types.js";

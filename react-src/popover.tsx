@@ -17,15 +17,16 @@
 // nothing changed. Tooltips need no component:
 // put data-tip (plus an accessible name) on any element.
 
-import { createContext, use, useId, useRef, type ComponentProps, type ReactNode } from "react";
+import { createContext, createElement, use, useId, useRef, type ComponentProps, type ReactNode, type Ref } from "react";
 import type { Style } from "./internal/types.js";
 import { cx } from "./internal/cx.js";
 import { useControllable, useMergedRef, useNativeOpen, type OpenIO } from "./internal/open-state.js";
+import { usePending } from "./internal/pending.js";
 
 type PopoverContext = { id: string; open: boolean; setOpen: (open: boolean) => void };
 const PopoverContext = createContext<PopoverContext | null>(null);
 
-function usePopover(part: string): PopoverContext {
+export function usePopover(part: string): PopoverContext {
   const popover = use(PopoverContext);
   if (!popover) throw new Error(`${part} must be rendered inside <Popover>.`);
   return popover;
@@ -73,13 +74,29 @@ export type PopoverContentProps = Omit<Native<"div">, "id" | "popover"> & {
   /** Native popover state. `manual` panels skip light dismiss. */
   popover?: "auto" | "manual" | "hint";
 };
-/** The panel: a native [popover] in the top layer, anchored to its trigger. */
-export function PopoverContent({ ref, popover = "auto", ...props }: PopoverContentProps) {
-  const ctx = usePopover("PopoverContent");
-  const local = useRef<HTMLDivElement>(null);
-  const merged = useMergedRef(local, ref);
+/**
+ * Internal: any element as the popover surface (div, m-menu), with open
+ * state synced through useNativeOpen. Not exported from the package.
+ */
+export function PopoverSurface({
+  tag = "div",
+  part = "PopoverContent",
+  ref,
+  popover = "auto",
+  ...props
+}: PopoverContentProps & { tag?: "div" | "m-menu"; part?: string }) {
+  const ctx = usePopover(part);
+  const local = useRef<HTMLElement>(null);
+  const merged = useMergedRef(local, ref as Ref<HTMLElement>);
   useNativeOpen(local, ctx.open, ctx.setOpen, popoverIO);
-  return <div {...props} ref={merged} popover={popover} id={ctx.id} />;
+  // menu.js enhances m-menu; it waits for hydration (see internal/pending).
+  const pending = usePending();
+  return createElement(tag, { ...props, ...(tag === "m-menu" ? pending : {}), ref: merged, popover, id: ctx.id });
+}
+
+/** The panel: a native [popover] in the top layer, anchored to its trigger. */
+export function PopoverContent(props: PopoverContentProps) {
+  return <PopoverSurface {...props} />;
 }
 
 /** A panel with menu layout (`[popover].menu`): a column of buttons or links, hr separators. */

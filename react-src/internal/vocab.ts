@@ -37,7 +37,36 @@ export const vocab = {
   "m-segmented": {},
   "m-stepper": {},
   "m-table-scroll": {},
+  "m-tabs": { variant: ["underline"] },
+  "m-command-list": { dividers: Bool },
+  "m-command-group": {},
+  "m-header": { align: ["start", "end"] },
+  "m-sidebar-layout": { variant: ["docked", "inset"] },
+  "m-sidebar": {},
 } as const;
+
+/**
+ * Attributes read by enhancement modules rather than styled by CSS, so the
+ * stylesheet test can't see them. Typed from the module docs; the JSX
+ * typings must match `vocab` and this together.
+ */
+export const moduleVocab = {
+  "m-command-palette": { filter: ["manual"] },
+  "m-combobox": { filter: ["manual"] },
+  "m-menu": { align: ["start", "end"] },
+  "m-sidebar-layout": { collapse: ["icon"], persist: ["false"] },
+} as const;
+
+type Merged<A, B> = {
+  [K in keyof A | keyof B]: (K extends keyof A ? A[K] : {}) & (K extends keyof B ? B[K] : {});
+};
+/** Everything an element accepts: styled (`vocab`) plus module-read, merged per tag. */
+export const fullVocab = Object.fromEntries(
+  [...new Set([...Object.keys(vocab), ...Object.keys(moduleVocab)])].map((tag) => [
+    tag,
+    { ...(vocab as Record<string, object>)[tag], ...(moduleVocab as Record<string, object>)[tag] },
+  ]),
+) as Merged<typeof vocab, typeof moduleVocab>;
 
 /** data-variant / data-size on button and .btn (native elements, so not in `vocab`). */
 export const buttonVocab = {
@@ -48,5 +77,7 @@ export const buttonVocab = {
 /** Values the docs name explicitly but the CSS styles by omission. */
 export const documentedDefaults: Partial<Record<keyof typeof vocab, Record<string, string[]>>> = {
   "m-callout": { variant: ["neutral"] },
+  "m-header": { align: ["start"] },
+  "m-sidebar-layout": { variant: ["docked"] },
 };
 

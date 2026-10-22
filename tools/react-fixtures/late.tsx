@@ -1,6 +1,7 @@
 // Code-split section: on the client its Suspense boundary hydrates after
 // the root commits — after avatar.js may already have upgraded its avatar.
-import { Avatar, Table, TableRegion, TableScroll } from "@akonwi/mica/react";
+import { Gated } from "./gated.tsx";
+import { Avatar, Tab, Table, TableRegion, TableScroll, Tabs, TabsList, TabsPanel } from "@akonwi/mica/react";
 
 export default function Late() {
   return (
@@ -11,6 +12,11 @@ export default function Late() {
             <Table><thead><tr><th scope="col">A very wide table</th></tr></thead><tbody><tr><td>Row</td></tr></tbody></Table>
           </TableRegion>
         </TableScroll>
+      <Tabs id="tabs-late" defaultValue="y">
+          <TabsList aria-label="Late tabs"><Tab value="x">X</Tab><Tab value="y">Y</Tab></TabsList>
+          <TabsPanel value="x">ex</TabsPanel><TabsPanel value="y">why</TabsPanel>
+        </Tabs>
+      <Gated id="late" />
     </>
   );
 }
