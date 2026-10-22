@@ -76,7 +76,7 @@ dialog.addEventListener('close',()=>{input.setAttribute('aria-expanded','false')
 dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
 document.addEventListener('keydown',event=>{
   if((event.metaKey||event.ctrlKey)&&!event.altKey&&event.key.toLowerCase()==='k'){
-    if(document.querySelector('dialog[open]:not(#docs-search):not([data-sidebar-dialog])'))return;
+    if(document.querySelector('dialog[open]:not(#docs-search)'))return;
     event.preventDefault();dialog.open ? dialog.close() : open();
   }
 });

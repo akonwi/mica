@@ -9,12 +9,13 @@ const observe = (page: Page) =>
     const layout = document.querySelector("m-sidebar-layout")!;
     const flags = ["mobile", "rail", "can-rail"].filter((f) => layout.hasAttribute(`data-m-sidebar-${f}`));
     const active = document.activeElement as HTMLElement;
-    const dialog = document.querySelector("dialog[data-sidebar-dialog]") as HTMLDialogElement;
+    const panel = document.querySelector("m-sidebar")!;
+    const main = document.querySelector("[data-sidebar-main]") as HTMLElement;
     const open = [...document.querySelectorAll("[popover]")].filter((p) => p.matches(":popover-open")).map((p) => p.id);
     return [
       `layout ${layout.getAttribute("variant")} [${flags}]`,
       `toggle ${document.querySelector("#sidebar-toggle")!.getAttribute("aria-expanded")}`,
-      `dialog ${dialog.open ? "open" : "closed"} holds ${dialog.querySelector("m-sidebar") ? "sidebar" : "nothing"}`,
+      `panel ${panel.matches(":popover-open") ? "open" : "closed"} in ${panel.parentElement!.tagName} [${["popover", "role", "aria-modal", "aria-label"].map((a) => panel.getAttribute(a))}] main ${main.inert ? "inert" : "live"}`,
       `page "${document.querySelector("#page-title")!.textContent}" / "${document.querySelector("#breadcrumb")!.textContent}" / "${document.querySelector("#page-description")!.textContent}"`,
       `current ${document.querySelector("m-sidebar [aria-current]")?.getAttribute("href")}`,
       `focus ${active === document.body ? "body" : active.id || `${active.tagName} ${active.getAttribute("aria-label") ?? active.textContent?.trim().slice(0, 16)}`}`,
@@ -46,8 +47,8 @@ export default async function (page: Page): Promise<string[]> {
   await step("reference button", () => page.click("#reference-button"));
   await step("mobile", () => page.setViewportSize({ width: 390, height: 800 }));
   await step("open panel", () => page.click("#sidebar-toggle"));
-  await step("link closes panel", () => page.click("dialog m-sidebar a[href='#inbox']"));
-  await step("reopen, close button", async () => { await page.click("#sidebar-toggle"); await page.click("dialog #close-sidebar"); });
+  await step("link closes panel", () => page.click("m-sidebar a[href='#inbox']"));
+  await step("reopen, close button", async () => { await page.click("#sidebar-toggle"); await page.click("#close-sidebar"); });
   await step("reopen, escape", async () => { await page.click("#sidebar-toggle"); await page.keyboard.press("Escape"); });
   await step("desktop", () => page.setViewportSize(viewport));
   await page.context().clearCookies();

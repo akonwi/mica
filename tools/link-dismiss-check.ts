@@ -17,14 +17,13 @@ const fixtures: Fixture[] = [
   {
     name: 'sidebar.js',
     width: 390,
-    html: page(`<script type="module" src="${origin}/sidebar.js"></script>`, `<m-sidebar-layout><m-sidebar id="s">
+    html: page(`<script type="module" src="${origin}/sidebar.js"></script>`, `<m-sidebar-layout><m-sidebar id="s" dialog-label="Navigation">
 <button type="button" data-sidebar-close aria-label="Close">×</button><nav aria-label="Nav"><a data-sidebar-item href="#a">A</a></nav></m-sidebar>
-<div data-sidebar-main><button type="button" data-sidebar-toggle aria-controls="s" aria-label="Navigation" id="opener">Nav</button><main>Main</main></div>
-<dialog data-sidebar-dialog aria-label="Navigation"></dialog></m-sidebar-layout>`),
+<div data-sidebar-main><button type="button" data-sidebar-toggle aria-controls="s" aria-label="Navigation" id="opener">Nav</button><main>Main</main></div></m-sidebar-layout>`),
     ready: 'm-sidebar-layout[data-m-sidebar-mobile]',
     open: p => p.click('#opener'),
-    link: 'dialog a[href="#a"]',
-    isOpen: p => p.evaluate(() => (document.querySelector('dialog') as HTMLDialogElement).open),
+    link: 'm-sidebar a[href="#a"]',
+    isOpen: p => p.evaluate(() => document.querySelector('m-sidebar')!.matches(':popover-open')),
   },
   {
     name: 'header.js',
@@ -99,7 +98,7 @@ for (const engine of [chromium, webkit]) {
         const a = document.querySelector(link) as HTMLElement;
         a.addEventListener('click', e => e.preventDefault(), { once: true });
         a.click();
-        if (name === 'sidebar.js') return (document.querySelector('dialog') as HTMLDialogElement).open;
+        if (name === 'sidebar.js') return document.querySelector('m-sidebar')!.matches(':popover-open');
         if (name === 'header.js') return document.querySelector('#primary')!.matches(':popover-open');
         return document.querySelector('details')!.open;
       }, { link: fixture.link, name: fixture.name });

@@ -55,7 +55,7 @@ declare module 'react' {
 
       // components
       'm-segmented': MicaElement
-      'm-sidebar': MicaElement
+      'm-sidebar': MicaElement<{ 'dialog-label'?: string }>
       'm-sidebar-layout': MicaElement<{ variant?: 'docked' | 'inset'; collapse?: 'icon'; persist?: 'false' }>
       'm-table-scroll': MicaElement
       'm-breadcrumb-overflow': MicaElement

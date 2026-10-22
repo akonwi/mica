@@ -8,10 +8,10 @@
 <p><a href="../examples/sidebar.html" target="_blank">Open docked example</a> · <a href="../examples/sidebar.html?variant=inset" target="_blank">Open inset example</a></p>
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Basic usage — no icons required</h2>
-<p>This text-only example stays expanded on desktop and becomes a modal panel on narrow containers. Keep the dialog empty and closed in the source: the enhancement moves the existing sidebar into it.</p>
+<p>This text-only example stays expanded on desktop and becomes a modal panel on narrow containers. Name that modal with <code>dialog-label</code> on the panel; the enhancement turns the panel itself into the modal, without moving it.</p>
 <pre tabindex="0" aria-label="Sidebar markup" data-code="usage"><code>&lt;script type=&quot;module&quot; src=&quot;sidebar.js&quot;&gt;&lt;/script&gt;
 &lt;m-sidebar-layout variant=&quot;docked&quot;&gt;
-  &lt;m-sidebar id=&quot;app-sidebar&quot;&gt;
+  &lt;m-sidebar id=&quot;app-sidebar&quot; dialog-label=&quot;Workspace navigation&quot;&gt;
     &lt;header role=&quot;presentation&quot;&gt;
       &lt;a data-sidebar-item href=&quot;/&quot;&gt;Your app&lt;/a&gt;
       &lt;button type=&quot;button&quot; data-sidebar-close aria-label=&quot;Close navigation&quot;&gt;×&lt;/button&gt;
@@ -32,7 +32,6 @@
     &lt;/header&gt;
     &lt;main&gt;…page content…&lt;/main&gt;
   &lt;/div&gt;
-  &lt;dialog data-sidebar-dialog aria-label=&quot;Workspace navigation&quot;&gt;&lt;/dialog&gt;
 &lt;/m-sidebar-layout&gt;</code></pre>
 </m-vstack></section>
 <section><m-vstack gap="lg"><h2>API</h2>
@@ -43,9 +42,8 @@
 <tr><td><code>aria-current="page"</code></td><td>—</td><td>Application-owned state on the current link. Stronger text and a quiet background, with no border or shadow.</td></tr>
 </tbody></table></div>
 <div class="api-block"><h3>Content/markup contract</h3><table class="api-table"><thead><tr><th>Part</th><th>Contract</th><th>Description</th></tr></thead><tbody>
-<tr><td>Panel</td><td>Direct <code>m-sidebar</code>, first child</td><td>Unique ID. Contains optional header/footer and a named native nav. Header/footer stay fixed; navigation scrolls. The panel itself is inert unless used in an enhanced layout.</td></tr>
+<tr><td>Panel</td><td>Direct <code>m-sidebar</code>, first child</td><td>Unique ID, and <code>dialog-label</code>: the accessible name of the panel when it is a modal on mobile. Contains optional header/footer and a named native nav. Header/footer stay fixed; navigation scrolls. The panel itself is inert unless used in an enhanced layout. Nothing is moved, so the panel and main surface may be replaced or re-rendered; the layout re-enhances. (An empty <code>dialog[data-sidebar-dialog]</code> from earlier versions is still accepted; its <code>aria-label</code> names the panel when <code>dialog-label</code> is absent.)</td></tr>
 <tr><td>Main surface</td><td>Direct <code>[data-sidebar-main]</code></td><td>Consumer-authored toolbar and main content. Scrolls independently inside the layout's height.</td></tr>
-<tr><td>Mobile dialog</td><td>Direct, empty <code>dialog[data-sidebar-dialog]</code></td><td>Give it an accessible name. The same authored panel is moved here on mobile, then restored on desktop. Do not replace the required children after enhancement.</td></tr>
 <tr><td>Toggle</td><td><code>button[data-sidebar-toggle]</code> in the main surface</td><td>Use <code>type="button"</code>, a stable accessible label, and <code>aria-controls</code> matching the panel ID. The module manages <code>aria-expanded</code>. Multiple matching toggles are supported.</td></tr>
 <tr><td>Close</td><td><code>button[data-sidebar-close]</code> in the panel header</td><td>Author the content and accessible name. Visible beside the workspace control only on mobile.</td></tr>
 <tr><td>Item</td><td><code>[data-sidebar-item]</code> on a native link, button, or summary</td><td>Shared spacing and presentation. Navigation remains ordinary links; controls retain native behavior.</td></tr>
@@ -65,7 +63,7 @@
 <table class="api-table"><thead><tr><th>Property</th><th>Default</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>--sidebar-width</code></td><td><code>15.5rem</code></td><td>Expanded desktop panel width.</td></tr>
 <tr><td><code>--sidebar-rail-width</code></td><td><code>3.75rem</code></td><td>Collapsed desktop width.</td></tr>
-<tr><td><code>--sidebar-mobile-width</code></td><td><code>18rem</code></td><td>Mobile dialog width, clamped to leave an outside-dismiss area.</td></tr>
+<tr><td><code>--sidebar-mobile-width</code></td><td><code>18rem</code></td><td>Mobile panel width, clamped to leave an outside-dismiss area.</td></tr>
 <tr><td><code>--sidebar-height</code></td><td><code>100svh</code></td><td>Layout height. Set a bounded height for an embedded workspace.</td></tr>
 <tr><td><code>--sidebar-pad</code></td><td><code>var(--space-xs)</code></td><td>Panel padding; mobile safe-area insets are respected.</td></tr>
 <tr><td><code>--sidebar-icon-size</code></td><td><code>1rem</code></td><td>Default icon box. Avatars retain their own <code>--avatar-size</code>, including when marked with <code>data-sidebar-icon</code>.</td></tr>
@@ -77,12 +75,12 @@
 </tbody></table>
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Enhancement and accessibility</h2>
-<p>Import <code>sidebar.js</code> to register <code>m-sidebar-layout</code>. The module enhances valid authored markup, adds no icons or links, and has no shared runtime. Below <code>44rem</code> layout width, it uses a native modal dialog for focus containment and Escape dismissal. Clicking outside or following a link also closes the panel, including a link a client-side router prevents. Modified clicks keep their normal behavior.</p>
+<p>Import <code>sidebar.js</code> to register <code>m-sidebar-layout</code>. The module enhances valid authored markup, adds no icons or links, and has no shared runtime. Below <code>44rem</code> layout width, the panel becomes a modal in place: shown in the top layer over a scrim, with <code>role="dialog"</code>, <code>aria-modal</code>, and the rest of the layout <code>inert</code> while it is open, so focus stays in the panel. Only the layout's own children are made inert: keep page content inside the layout, as an app shell does. Escape closes it unless a popover inside the panel is open. Clicking outside or following a link also closes the panel, including a link a client-side router prevents. Modified clicks keep their normal behavior.</p>
 <p>Desktop collapse state is remembered automatically in a cookie named <code>mica-sidebar-</code> followed by the URL-encoded <code>m-sidebar</code> ID. Keep that ID stable across pages to share the preference; use different IDs for independent sidebars. The cookie stores <code>collapsed</code> or <code>expanded</code>, lasts one year from the last change, and applies across the origin (<code>Path=/</code>, <code>SameSite=Lax</code>, and <code>Secure</code> on HTTPS). Restoration happens when the module connects. Mobile drawers still start closed, and opening or closing them does not change the desktop preference. Invalid collapse anatomy stays expanded without overwriting the cookie. If cookies are unavailable, the sidebar continues to work without persistence.</p>
 <p>Set <code>persist="false"</code> on <code>m-sidebar-layout</code> to disable persistence. This leaves any existing cookie untouched; it will be read again on a future connection with persistence enabled.</p>
-<p>The layout exposes <code>open()</code>, <code>close()</code>, and <code>toggle()</code>. On mobile they control the dialog; on desktop they expand/collapse the optional rail. Without icon collapse, desktop <code>close()</code> and <code>toggle()</code> leave the panel expanded. Router links need no extra code: the panel closes on the click even when the router prevents it. To act on a link without closing, use a button. Mica does not choose the active page or emit navigation events.</p>
-<p>The layout fires a bubbling <code>m-on-toggle</code> event whenever the panel's state or mode changes, and once when enhancement first resolves it. <code>event.detail.expanded</code> is true when the mobile dialog is open, or when the desktop panel is expanded rather than a rail. <code>event.detail.mobile</code> is true below the mobile width. Toggles and close buttons are found when clicked, so ones rendered or replaced after enhancement (a re-rendered page header, for example) work and receive <code>aria-expanded</code>.</p>
-<p>Without the import, the sidebar remains visible, native links and details work, and inert toggle/close buttons stay hidden. At narrow viewport widths the unenhanced layout stacks its sidebar above content. Missing required controls or dialog anatomy also leaves this fallback intact.</p>
+<p>The layout exposes <code>open()</code>, <code>close()</code>, and <code>toggle()</code>. On mobile they open and close the panel; on desktop they expand/collapse the optional rail. Without icon collapse, desktop <code>close()</code> and <code>toggle()</code> leave the panel expanded. Router links need no extra code: the panel closes on the click even when the router prevents it. To act on a link without closing, use a button. Mica does not choose the active page or emit navigation events.</p>
+<p>The layout fires a bubbling <code>m-on-toggle</code> event whenever the panel's state or mode changes, and once when enhancement first resolves it. <code>event.detail.expanded</code> is true when the mobile panel is open, or when the desktop panel is expanded rather than a rail. <code>event.detail.mobile</code> is true below the mobile width. Toggles and close buttons are found when clicked, so ones rendered or replaced after enhancement (a re-rendered page header, for example) work and receive <code>aria-expanded</code>.</p>
+<p>Without the import, the sidebar remains visible, native links and details work, and inert toggle/close buttons stay hidden. At narrow viewport widths the unenhanced layout stacks its sidebar above content. Missing required controls also leave this fallback intact.</p>
 <p>Use a native page header for the banner. Panel header/footer are internal grouping: <code>role="presentation"</code> avoids duplicate page landmarks when they are not nested in a sectioning element. Do not add application-menu roles to navigation links. Keep popovers owned by sidebar controls inside <code>m-sidebar</code> so they move with it and remain usable inside the mobile modal.</p>
 </m-vstack></section>
 <script>

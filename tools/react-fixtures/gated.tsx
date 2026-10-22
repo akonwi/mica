@@ -30,8 +30,8 @@ export function Gated({ id }: { id: string }) {
         <HeaderMenuButton>Menu</HeaderMenuButton>
       </Header>
       {/* Narrow, so sidebar.js runs it in mobile mode: the panel moves into the dialog. */}
-      <SidebarLayout id={`sbl-${id}`} sidebarId={`sb-${id}`} dialogLabel={`Navigation ${id}`} style={{ width: "30rem", "--sidebar-height": "12rem" }}>
-        <Sidebar>
+      <SidebarLayout id={`sbl-${id}`} sidebarId={`sb-${id}`} style={{ width: "30rem", "--sidebar-height": "12rem" }}>
+        <Sidebar dialogLabel={`Navigation ${id}`}>
           <header role="presentation"><SidebarClose aria-label="Close navigation">×</SidebarClose></header>
           <nav aria-label={`Side ${id}`}><SidebarItem href="#a">A</SidebarItem></nav>
         </Sidebar>
@@ -52,7 +52,7 @@ export const gatedReady = (ids: string[]) =>
       menu?.hasAttribute("data-m-menu-enhanced") &&
       cmd?.querySelector("input")?.getAttribute("role") === "combobox" &&
       document.querySelector(`#hd-${id} > nav`)?.hasAttribute("data-m-navigation-ready") &&
-      document.getElementById(`sb-${id}`)?.parentElement?.matches("dialog[data-sidebar-dialog]") &&
+      document.getElementById(`sb-${id}`)?.getAttribute("popover") === "manual" &&
       !document.querySelector("[data-m-pending]")
     );
   });

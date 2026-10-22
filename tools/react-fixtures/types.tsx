@@ -83,8 +83,8 @@ export function ValidPhase3() {
         <M.HeaderBrand href="/" /><M.HeaderNav aria-label="Primary" /><M.HeaderActions /><M.HeaderMenuButton />
       </M.Header>
       <M.Header><M.NavigationMenu aria-label="Primary"><details><summary /><M.NavigationPanel /></details></M.NavigationMenu></M.Header>
-      <M.SidebarLayout sidebarId="s" dialogLabel="Nav" variant="inset" collapse="icon" persist="false" onToggle={(s: M.SidebarState) => s.expanded}>
-        <M.Sidebar>
+      <M.SidebarLayout sidebarId="s" variant="inset" collapse="icon" persist="false" onToggle={(s: M.SidebarState) => s.expanded}>
+        <M.Sidebar dialogLabel="Nav">
           <M.SidebarClose aria-label="Close" />
           <M.SidebarItem href="/"><M.SidebarIcon /><M.SidebarLabel /><M.SidebarBadge /></M.SidebarItem>
           <details><M.SidebarItem as="summary"><M.SidebarChevron /></M.SidebarItem><M.SidebarSubnav /></details>
@@ -133,12 +133,12 @@ export function InvalidPhase3() {
       <M.HeaderMenuButton popoverTarget="elsewhere" />
       {/* @ts-expect-error the header owns the nav id */}
       <M.HeaderNav id="elsewhere" />
-      {/* @ts-expect-error the sidebar needs an id and a dialog name */}
+      {/* @ts-expect-error the layout needs the panel's id */}
       <M.SidebarLayout />
       {/* @ts-expect-error collapse is icon or omitted */}
-      <M.SidebarLayout sidebarId="s" dialogLabel="d" collapse="rail" />
+      <M.SidebarLayout sidebarId="s" collapse="rail" />
       {/* @ts-expect-error persist only opts out */}
-      <M.SidebarLayout sidebarId="s" dialogLabel="d" persist="true" />
+      <M.SidebarLayout sidebarId="s" persist="true" />
     </>
   );
 }

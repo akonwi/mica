@@ -15,7 +15,7 @@
 <body>
   <a class="skip" href="#main" data-visually-hidden="focusable">Skip to content</a>
   <m-sidebar-layout variant="docked">
-    <m-sidebar id="docs-navigation" role="complementary" aria-label="Documentation sidebar">
+    <m-sidebar id="docs-navigation" dialog-label="Documentation navigation" role="complementary" aria-label="Documentation sidebar">
       <header role="presentation">
         <a class="brand" data-sidebar-item href="{{HOME_HREF}}">mica</a>
         <button data-variant="ghost" type="button" data-sidebar-close aria-label="Close navigation">×</button>
@@ -51,7 +51,6 @@
       </m-center>
       </main>
     </div>
-    <dialog data-sidebar-dialog aria-label="Documentation navigation"></dialog>
   </m-sidebar-layout>
   <dialog id="docs-search" closedby="any" aria-label="Search documentation">
     <m-command-palette filter="manual">
@@ -77,10 +76,7 @@
       }
     });
     revealCurrent();
-    new MutationObserver(revealCurrent).observe(
-      document.querySelector('dialog[data-sidebar-dialog]'),
-      { attributes: true, attributeFilter: ['open'] },
-    );
+    document.querySelector('m-sidebar-layout').addEventListener('m-on-toggle', revealCurrent);
   </script>
 </body>
 </html>

@@ -398,13 +398,16 @@ try {
         await until(p, `!document.getElementById("group-two").open && document.getElementById("group-one").open`, "late group exclusive");
         await p.click("#add-group"); // outside click closes groups
 
-        // mobile: the panel moves into the dialog; useSidebar().open drives it
+        // mobile: the panel becomes a modal in place, named by dialogLabel;
+        // useSidebar().open drives it
+        const panel = `document.getElementById("shell-sidebar")`;
+        const mainInert = `document.querySelector("#shell > [data-sidebar-main]").inert`;
         await p.click("#narrow");
-        await until(p, `${shellState("false:true")} && document.getElementById("shell-sidebar").parentElement.matches("dialog")`, "mobile mode");
+        await until(p, `${shellState("false:true")} && ${panel}.parentElement.id === "shell" && ${panel}.getAttribute("popover") === "manual" && ${panel}.getAttribute("role") === "dialog" && ${panel}.getAttribute("aria-label") === "Shell navigation"`, "mobile mode");
         await p.click("#shell-open");
-        await until(p, `${shellState("true:true")} && document.querySelector("#shell dialog").open`, "opened through useSidebar");
+        await until(p, `${shellState("true:true")} && ${panel}.matches(":popover-open") && ${mainInert} && document.activeElement === ${panel}`, "opened through useSidebar");
         await p.keyboard.press("Escape");
-        await until(p, `${shellState("false:true")}`, "Escape closed");
+        await until(p, `${shellState("false:true")} && !${mainInert}`, "Escape closed");
         const toggles = await logOf(p, "toggle:");
         assert(JSON.stringify(toggles) === JSON.stringify(["toggle:true:false", "toggle:false:false", "toggle:true:false", "toggle:false:true", "toggle:true:true", "toggle:false:true"]), `${name}: toggles ${toggles}`);
 
@@ -414,18 +417,26 @@ try {
         await p.waitForTimeout(100);
         assert(JSON.stringify(await logOf(p, "second:")) === JSON.stringify(["second:true:false"]), `${name}: second layout reports ${await logOf(p, "second:")}`);
 
-        // Dropping the Sidebar while it lives in the dialog: no React crash,
-        // the panel is gone, and the contract violation is reported.
+        // Dropping the Sidebar while it is the open modal: nothing to
+        // reconcile (it never moved), the background is released, and
+        // restoring it re-enhances the layout.
         assert(!problems.length, `${name} shell before drop: ${problems.join(" | ")}`);
+        await p.click("#shell-open");
+        await until(p, `${panel}?.matches(":popover-open") && ${mainInert}`, "reopened before drop");
+        await p.evaluate(() => (document.getElementById("drop-sidebar") as HTMLButtonElement).click());
+        await until(p, `!${panel} && !${mainInert} && !document.getElementById("shell").hasAttribute("data-m-sidebar-ready")`, "sidebar dropped, background released");
         await p.click("#drop-sidebar");
-        await until(p, `!document.getElementById("shell-sidebar")`, "sidebar dropped");
+        await until(p, `${panel} && document.getElementById("shell").hasAttribute("data-m-sidebar-ready") && ${panel}.getAttribute("popover") === "manual"`, "sidebar restored and re-enhanced");
+        await p.click("#shell-open");
+        await until(p, `${panel}.matches(":popover-open") && ${shellState("true:true")}`, "restored panel opens");
+        await p.keyboard.press("Escape");
+        await until(p, `${shellState("false:true")} && !${mainInert}`, "restored panel closes");
         await p.waitForTimeout(100);
-        const contract = problems.filter((m) => m.includes("must render for its <SidebarLayout>'s whole life"));
-        assert(contract.length === 1 && problems.length === 1, `${name} drop: ${problems.join(" | ")}`);
+        assert(!problems.length, `${name} drop/restore: ${problems.join(" | ")}`);
         const errors = await p.evaluate(() => (window as any).__errors as string[]);
         assert(!errors.length, `${name} shell: ${errors.join(" | ")}`);
         await p.close();
-        console.log(`react ${name} shell: sidebar state/rail/mobile via sidebar.js, late nav group, drop guarded`);
+        console.log(`react ${name} shell: sidebar state/rail/mobile via sidebar.js, late nav group, drop and restore while open`);
       }
 
       // --- a fight the browser can't settle ends, loudly -------------------

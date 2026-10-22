@@ -1,10 +1,10 @@
 import { Sidebar, SidebarClose, SidebarItem, SidebarLayout, SidebarMain, SidebarToggle } from "@akonwi/mica/react";
 
-// <SidebarLayout> loads sidebar.js on the client, renders the mobile
-// dialog, and wires every toggle to the panel by sidebarId.
+// <SidebarLayout> loads sidebar.js on the client and wires every toggle
+// to the panel by sidebarId.
 export default (
-  <SidebarLayout variant="docked" sidebarId="app-sidebar" dialogLabel="Workspace navigation">
-    <Sidebar>
+  <SidebarLayout variant="docked" sidebarId="app-sidebar">
+    <Sidebar dialogLabel="Workspace navigation">
       <header role="presentation">
         <SidebarItem href="/">Your app</SidebarItem>
         <SidebarClose aria-label="Close navigation">×</SidebarClose>

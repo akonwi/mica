@@ -2872,9 +2872,6 @@
     border-inline-end: var(--sidebar-edge, 1px) solid var(--color-border);
     background: var(--color-surface-raised);
   }
-  /* Initial modal focus belongs to the named container, not a nav action.
-     Controls retain their ordinary keyboard focus indicators. */
-  :where(dialog[data-sidebar-dialog]):focus-visible { outline: none; }
   :where(m-sidebar > header, m-sidebar > footer) { flex: none; }
   :where(m-sidebar > header) { display: flex; align-items: center; }
   :where(m-sidebar > nav) {
@@ -2949,36 +2946,48 @@
   :where(m-sidebar-layout[data-m-sidebar-rail] m-sidebar details:has([aria-current="page"]) > summary) { color: var(--color-text); background: var(--color-surface); }
   :where(m-sidebar-layout[data-m-sidebar-collapse-blocked] [data-sidebar-toggle], m-sidebar-layout[data-m-sidebar-can-rail] [data-sidebar-toggle], m-sidebar-layout[data-m-sidebar-mobile] [data-sidebar-toggle]) { display: inline-flex; }
   :where(m-sidebar-layout[data-m-sidebar-mobile]) { grid-template-columns: minmax(0, 1fr); --sidebar-inset: 0px; --sidebar-content-border: 0px; }
-  :where(dialog[data-sidebar-dialog]) {
+  /* Mobile: sidebar.js makes the panel itself a modal (a manual popover
+     in the top layer). Nothing moves; closed, it is simply not shown. */
+  :where(m-sidebar-layout[data-m-sidebar-mobile] > m-sidebar:not(:popover-open)) { display: none; }
+  :where(m-sidebar-layout[data-m-sidebar-mobile] > m-sidebar) {
     position: fixed;
     inset: 0 auto 0 0;
     inset-inline: 0 auto;
     margin: 0;
-    padding: 0;
     inline-size: min(var(--sidebar-mobile-width, 18rem), calc(100vw - var(--space-2xl)));
     max-inline-size: none;
     block-size: 100dvh;
     max-block-size: 100dvh;
+    overflow: hidden;
     border: 0;
+    padding: var(--sidebar-pad, var(--space-xs));
+    padding-block-start: max(var(--sidebar-pad, var(--space-xs)), env(safe-area-inset-top));
+    padding-block-end: max(var(--sidebar-pad, var(--space-xs)), env(safe-area-inset-bottom));
     border-radius: 0;
     background: var(--color-surface-raised);
+    color: var(--color-text);
+    font-size: inherit;
+    line-height: inherit;
+    box-shadow: 0 16px 48px light-dark(oklch(0 0 0 / 0.2), oklch(0 0 0 / 0.6));
+    position-area: none;
+    /* No popover entrance: the panel is shown at rest. */
     opacity: 1;
     scale: 1;
     transform: none;
     transition: none;
     animation: none;
   }
-  :where(dialog[data-sidebar-dialog])::backdrop { transition: none; }
-  :where(dialog[data-sidebar-dialog] > m-sidebar) {
-    flex: 1 1 auto;
-    overflow: hidden;
-    border: 0;
-    padding: var(--sidebar-pad, var(--space-xs));
-    padding-block-start: max(var(--sidebar-pad, var(--space-xs)), env(safe-area-inset-top));
-    padding-block-end: max(var(--sidebar-pad, var(--space-xs)), env(safe-area-inset-bottom));
+  /* Initial modal focus belongs to the named panel, not a nav action.
+     Controls retain their ordinary keyboard focus indicators. */
+  :where(m-sidebar-layout[data-m-sidebar-mobile] > m-sidebar):focus-visible { outline: none; }
+  /* Same scrim as a dialog's, at the same large-viewport size. */
+  :where(m-sidebar-layout[data-m-sidebar-mobile] > m-sidebar)::backdrop {
+    background: oklch(0 0 0 / 0.4);
+    inline-size: 100lvw;
+    block-size: 100lvh;
   }
-  :where(dialog[data-sidebar-dialog] m-sidebar > header > [data-sidebar-item]) { flex: 1; inline-size: 0; min-inline-size: 0; }
-  :where(dialog[data-sidebar-dialog] [data-sidebar-close]) { display: inline-flex; flex: none; inline-size: var(--sidebar-close-size, 2.75rem); block-size: var(--sidebar-close-size, 2.75rem); padding: var(--space-xs); }
+  :where(m-sidebar-layout[data-m-sidebar-mobile] > m-sidebar > header > [data-sidebar-item]) { flex: 1; inline-size: 0; min-inline-size: 0; }
+  :where(m-sidebar-layout[data-m-sidebar-mobile] [data-sidebar-close]) { display: inline-flex; flex: none; inline-size: var(--sidebar-close-size, 2.75rem); block-size: var(--sidebar-close-size, 2.75rem); padding: var(--space-xs); }
   @media (max-width: 44rem) {
     :where(m-sidebar-layout:not([data-m-sidebar-ready])) { grid-template-columns: minmax(0, 1fr); block-size: auto; }
   }

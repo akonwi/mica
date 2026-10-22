@@ -475,7 +475,7 @@ describe("hydration gate", () => {
         <M.CommandPalette><M.CommandList /></M.CommandPalette>
         <M.Combobox><M.ComboboxInput aria-label="c" /><M.ComboboxOptions /></M.Combobox>
         <M.Header><M.HeaderNav aria-label="n" /><M.HeaderMenuButton>Menu</M.HeaderMenuButton></M.Header>
-        <M.SidebarLayout sidebarId="s" dialogLabel="d"><M.Sidebar /><M.SidebarMain /></M.SidebarLayout>
+        <M.SidebarLayout sidebarId="s"><M.Sidebar dialogLabel="d" /><M.SidebarMain /></M.SidebarLayout>
       </>,
     );
     const marked = [...html.matchAll(/<([a-z-]+)(?=[^>]*\sdata-m-pending="")/g)].map((m) => m[1]);
@@ -565,8 +565,8 @@ describe("renders the documented markup — JS-enhanced", () => {
   // The layout renders the empty mobile dialog and wires toggles by
   // sidebarId; parts stamp the hooks and type="button".
   parity("sidebar", "Sidebar markup", (
-    <M.SidebarLayout variant="docked" sidebarId="app-sidebar" dialogLabel="Workspace navigation">
-      <M.Sidebar>
+    <M.SidebarLayout variant="docked" sidebarId="app-sidebar">
+      <M.Sidebar dialogLabel="Workspace navigation">
         <header role="presentation">
           <M.SidebarItem href="/">Your app</M.SidebarItem>
           <M.SidebarClose aria-label="Close navigation">×</M.SidebarClose>

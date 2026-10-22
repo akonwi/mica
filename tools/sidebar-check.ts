@@ -15,7 +15,9 @@ for (const engine of [chromium, webkit]) {
       await page.evaluate(dir => document.documentElement.dir = dir, direction);
       const layout = page.locator('m-sidebar-layout');
       const trigger = page.locator('[data-sidebar-toggle]');
-      const dialog = page.locator('dialog[data-sidebar-dialog]');
+      const panel = page.locator('m-sidebar');
+      const isOpen = () => panel.evaluate(e => e.matches(':popover-open'));
+      const mainInert = () => page.locator('[data-sidebar-main]').evaluate(e => (e as HTMLElement).inert);
       const nav = page.locator('m-sidebar > nav');
       assert(await layout.getAttribute('variant') === variant, 'Variant lost');
       const active = page.locator('m-sidebar [aria-current]').first();
@@ -35,39 +37,50 @@ for (const engine of [chromium, webkit]) {
       await page.locator('m-sidebar-layout[data-m-sidebar-mobile]').waitFor();
       assert(await trigger.evaluate(e => document.activeElement === e), 'Resize hid focused navigation');
       await trigger.click();
-      assert(await dialog.evaluate((e: HTMLDialogElement) => e.open), 'Mobile panel did not open');
-      assert(await dialog.evaluate(e => document.activeElement === e), 'Opening focused an action instead of the dialog');
-      assert(await dialog.evaluate(e => getComputedStyle(e).outlineStyle === 'none'), 'Initial container focus has a ring');
+      assert(await isOpen(), 'Mobile panel did not open');
+      assert(await panel.evaluate(e => e.parentElement!.matches('m-sidebar-layout') && e.getAttribute('role') === 'dialog' && e.getAttribute('aria-modal') === 'true' && e.getAttribute('aria-label') === 'Workspace navigation'), 'Mobile panel anatomy: in place, a named modal dialog');
+      assert(await mainInert(), 'Background not inert while the panel is open');
+      assert(await panel.evaluate(e => document.activeElement === e), 'Opening focused an action instead of the panel');
+      assert(await panel.evaluate(e => getComputedStyle(e).outlineStyle === 'none'), 'Initial container focus has a ring');
+      assert(await panel.evaluate(e => getComputedStyle(e, '::backdrop').backgroundColor !== 'rgba(0, 0, 0, 0)'), 'Panel has no scrim');
       await page.keyboard.press('Tab');
-      assert(await dialog.evaluate(e => e.contains(document.activeElement) && document.activeElement !== e), 'Tab did not enter sidebar controls');
+      assert(await panel.evaluate(e => e.contains(document.activeElement) && document.activeElement !== e), 'Tab did not enter sidebar controls');
       assert(await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle !== 'none'), 'Keyboard control focus ring missing');
-      assert(await dialog.evaluate(e => { const r = e.getBoundingClientRect(); return r.top === 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1; }), 'Mobile bounds overflow');
-      assert(await dialog.locator('m-sidebar').evaluate(e => getComputedStyle(e).paddingTop === '8px'), 'Dialog introduced inset padding');
+      assert(await panel.evaluate(e => { const r = e.getBoundingClientRect(); return r.top === 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1 && r.width > 200; }), 'Mobile bounds overflow');
+      assert(await panel.evaluate(e => getComputedStyle(e).paddingTop === '8px'), 'Mobile panel introduced inset padding');
       assert(!(await page.evaluate(async () => (await (window as any).axe.run()).violations)).length, 'Mobile accessibility failure');
       // Native modal traversal excludes background controls. Chromium may
       // temporarily report body when focus passes through browser chrome.
-      for (let i = 0; i < 16; i++) { await page.keyboard.press('Tab'); assert(await dialog.evaluate(e => (document.activeElement === document.body || e.contains(document.activeElement))), 'Focus escaped modal'); }
+      for (let i = 0; i < 16; i++) { await page.keyboard.press('Tab'); assert(await panel.evaluate(e => (document.activeElement === document.body || e.contains(document.activeElement))), 'Focus escaped modal'); }
       await page.locator('.workspace-button').click();
       await page.locator('[data-workspace="Personal"]').click();
       assert(await page.locator('#workspace-name').textContent() === 'Personal', 'Modal popover became inert');
+      // Escape with a popover open inside the panel closes only the popover.
+      await page.locator('.workspace-button').click();
+      assert(await page.locator('#workspace-menu').evaluate(e => e.matches(':popover-open')), 'Workspace menu did not open');
       await page.keyboard.press('Escape');
-      assert(!(await dialog.evaluate((e: HTMLDialogElement) => e.open)), 'Escape did not close');
+      assert(!(await page.locator('#workspace-menu').evaluate(e => e.matches(':popover-open'))) && await isOpen(), 'Escape on a nested popover closed the panel');
+      await panel.focus();
+      await page.keyboard.press('Escape');
+      assert(!(await isOpen()), 'Escape did not close');
+      assert(!(await mainInert()), 'Closing left the background inert');
       await page.waitForFunction(() => document.activeElement === document.querySelector('[data-sidebar-toggle]'));
       assert(await trigger.evaluate(e => document.activeElement === e), 'Escape focus did not return');
       await trigger.click();
       await page.locator('[data-sidebar-close]').click();
-      assert(!(await dialog.evaluate((e: HTMLDialogElement) => e.open)), 'Close button failed');
+      assert(!(await isOpen()), 'Close button failed');
       await trigger.click();
       await page.mouse.click(direction === 'ltr' ? 389 : 1, 400);
-      assert(!(await dialog.evaluate((e: HTMLDialogElement) => e.open)), 'Outside dismissal failed');
+      assert(!(await isOpen()), 'Outside dismissal failed');
       await trigger.click();
       await page.locator('a[href="#all-projects"]').click();
-      assert(!(await dialog.evaluate((e: HTMLDialogElement) => e.open)), 'Application close() failed');
+      assert(!(await isOpen()), 'Application close() failed');
       await trigger.click();
       await page.locator('a[href="#website"]').focus();
       await page.setViewportSize({ width: 1200, height: 850 });
       await page.waitForFunction(() => !document.querySelector('m-sidebar-layout')!.hasAttribute('data-m-sidebar-mobile'));
-      assert(!(await dialog.evaluate((e: HTMLDialogElement) => e.open)), 'Wide resize left modal open');
+      assert(!(await isOpen()), 'Wide resize left modal open');
+      assert(!(await mainInert()) && await panel.evaluate(e => !['popover', 'role', 'aria-modal', 'aria-label', 'tabindex'].some(a => e.hasAttribute(a))), 'Desktop kept mobile anatomy');
       assert(await page.locator('a[href="#website"]').evaluate(e => document.activeElement === e), 'Wide resize lost link focus');
       await page.setViewportSize({ width: 320, height: 850 });
       await page.locator('m-sidebar-layout[data-m-sidebar-mobile]').waitFor();
@@ -75,7 +88,7 @@ for (const engine of [chromium, webkit]) {
       await layout.evaluate(e => { e.remove(); document.body.prepend(e); });
       await page.locator('m-sidebar-layout[data-m-sidebar-ready]').waitFor();
       await trigger.click();
-      assert(await dialog.evaluate((e: HTMLDialogElement) => e.open), 'Reconnect failed');
+      assert(await isOpen(), 'Reconnect failed');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Narrow page overflow');
       assert(await page.evaluate(() => {
         const c = document.createElement('m-cover'); c.style.cssText = 'height:200px;--min-height:0px'; c.innerHTML = '<h1>Canary</h1><p data-principal>Principal</p>'; document.body.append(c);
@@ -107,7 +120,7 @@ for (const engine of [chromium, webkit]) {
         await page.locator('m-sidebar-layout[data-m-sidebar-mobile]').waitFor();
         assert(await toggle.getAttribute('aria-disabled') === null, 'Mobile navigation must remain enabled');
         await toggle.click();
-        assert(await page.locator('dialog').evaluate((el:HTMLDialogElement)=>el.open), 'Invalid desktop anatomy blocked mobile');
+        assert(await page.locator('m-sidebar').evaluate(el => el.matches(':popover-open')), 'Invalid desktop anatomy blocked mobile');
       }
       assert(await page.locator('m-sidebar > nav').isVisible(), 'Text-only nav hidden');
       await page.close();
@@ -145,7 +158,7 @@ for (const engine of [chromium, webkit]) {
       assert(await page.locator('m-sidebar-layout').getAttribute('data-m-sidebar-rail')!==null,'Repaired anatomy did not recover');
       await page.close();
     }
-    // Persistence follows the desktop preference, never the mobile dialog.
+    // Persistence follows the desktop preference, never the mobile panel.
     {
       const context = await browser.newContext({ viewport: { width: 1200, height: 850 } });
       const page = await context.newPage();
@@ -172,8 +185,7 @@ for (const engine of [chromium, webkit]) {
       assert(await collapsed(), 'Reconnect lost preference');
       await page.setViewportSize({ width: 390, height: 850 });
       await visit();
-      const dialog = page.locator('dialog[data-sidebar-dialog]');
-      assert(!(await dialog.evaluate((el: HTMLDialogElement) => el.open)), 'Saved collapse opened mobile drawer');
+      assert(!(await page.locator('m-sidebar').evaluate(el => el.matches(':popover-open'))), 'Saved collapse opened mobile drawer');
       await toggle.click();
       await page.locator('[data-sidebar-close]').click();
       assert((await saved())?.value === 'collapsed', 'Mobile actions overwrote desktop preference');
@@ -258,13 +270,13 @@ for (const engine of [chromium, webkit]) {
       assert(await last() === state(true, true), `Mobile open m-on-toggle: ${await toggles()}`);
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => document.activeElement?.id === 'fresh-toggle');
-      // The dialog's close event (and so the report) is asynchronous.
+      // Closing reports synchronously; wait anyway, as a framework would.
       await page.waitForFunction(s => (window as any).toggles.at(-1) === s, state(false, true), { timeout: 2000 })
         .catch(async () => { throw new Error(`Mobile close m-on-toggle: ${await toggles()}`); });
       // Gate: a pending layout is left alone until the attribute goes.
       const gate = await page.evaluate(async () => {
         const host = document.createElement('div');
-        host.innerHTML = `<m-sidebar-layout data-m-pending><m-sidebar id="gated"><header role="presentation"><button type="button" data-sidebar-close aria-label="Close">x</button></header><nav aria-label="Gated"><a data-sidebar-item href="#g">G</a></nav></m-sidebar><div data-sidebar-main><button type="button" data-sidebar-toggle aria-controls="gated" aria-label="Toggle">T</button></div><dialog data-sidebar-dialog aria-label="Gated"></dialog></m-sidebar-layout>`;
+        host.innerHTML = `<m-sidebar-layout data-m-pending><m-sidebar id="gated" dialog-label="Gated"><header role="presentation"><button type="button" data-sidebar-close aria-label="Close">x</button></header><nav aria-label="Gated"><a data-sidebar-item href="#g">G</a></nav></m-sidebar><div data-sidebar-main><button type="button" data-sidebar-toggle aria-controls="gated" aria-label="Toggle">T</button></div></m-sidebar-layout>`;
         document.body.append(host);
         const layout = host.firstElementChild!;
         await new Promise(r => setTimeout(r, 50));
@@ -279,6 +291,39 @@ for (const engine of [chromium, webkit]) {
       assert(!errors.length, errors.join('\n'));
       await page.close();
       console.log(`${engine.name()} m-on-toggle, late toggles, hydration gate: PASS`);
+    }
+    {
+      // Earlier markup: an empty <dialog data-sidebar-dialog> names the panel
+      // when dialog-label is absent, and is never used. Authored attributes
+      // the mobile modal overrides come back on desktop. No name at all warns.
+      for (const mode of ['legacy', 'unnamed'] as const) {
+        const page = await browser.newPage({ viewport: { width: 390, height: 850 } });
+        const warnings: string[] = [];
+        page.on('console', msg => { if (msg.type() === 'warning') warnings.push(msg.text()); });
+        await page.route('**/examples/sidebar.html', async route => {
+          const response = await route.fetch();
+          let body = (await response.text()).replace(' dialog-label="Workspace navigation"', ' role="complementary" aria-label="Workspace sidebar"');
+          if (mode === 'legacy') body = body.replace('</m-sidebar-layout>', '<dialog data-sidebar-dialog aria-label="Legacy navigation"></dialog></m-sidebar-layout>');
+          else body = body.replace(' aria-label="Workspace sidebar"', '');
+          await route.fulfill({ response, body });
+        });
+        await page.goto(`${origin}/examples/sidebar.html`);
+        await page.locator('m-sidebar-layout[data-m-sidebar-mobile]').waitFor();
+        await page.locator('[data-sidebar-toggle]').click();
+        const panel = page.locator('m-sidebar');
+        assert(await panel.evaluate(e => e.matches(':popover-open') && e.parentElement!.matches('m-sidebar-layout')), `${mode}: panel did not open in place`);
+        if (mode === 'legacy') {
+          assert(await panel.getAttribute('aria-label') === 'Legacy navigation' && await panel.getAttribute('role') === 'dialog', 'Legacy dialog label not used');
+          assert(await page.locator('dialog[data-sidebar-dialog]').evaluate((d: HTMLDialogElement) => !d.open && !d.children.length), 'Legacy dialog was used');
+          await page.setViewportSize({ width: 1200, height: 850 });
+          await page.waitForFunction(() => !document.querySelector('m-sidebar-layout')!.hasAttribute('data-m-sidebar-mobile'));
+          assert(await panel.getAttribute('role') === 'complementary' && await panel.getAttribute('aria-label') === 'Workspace sidebar' && !(await panel.evaluate(e => e.hasAttribute('popover') || e.hasAttribute('aria-modal'))), 'Authored attributes not restored');
+        } else {
+          assert(warnings.some(w => w.includes('needs a name')), 'Unnamed panel did not warn');
+        }
+        await page.close();
+      }
+      console.log(`${engine.name()} legacy dialog label, attribute restore, unnamed warning: PASS`);
     }
     const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 850 } });
     await page.goto(`${origin}/examples/sidebar.html`);

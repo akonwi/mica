@@ -1,8 +1,8 @@
 "use client";
 // Sidebar shell: <m-sidebar-layout> enhanced by sidebar.js (loaded on the client).
 //
-//   <SidebarLayout sidebarId="app-sidebar" dialogLabel="Workspace navigation">
-//     <Sidebar>
+//   <SidebarLayout sidebarId="app-sidebar">
+//     <Sidebar dialogLabel="Workspace navigation">
 //       <header role="presentation">
 //         <SidebarItem href="/">Your app</SidebarItem>
 //         <SidebarClose aria-label="Close navigation">×</SidebarClose>
@@ -15,17 +15,14 @@
 //     </SidebarMain>
 //   </SidebarLayout>
 //
-// The layout renders the empty mobile dialog itself, and wires toggles to
-// the panel by `sidebarId`. sidebar.js owns the state (mobile dialog,
-// icon rail, remembered preference); React hears it through m-on-toggle
-// and drives it through the element's open/close/toggle.
-//
-// sidebar.js moves the <m-sidebar> into the dialog on mobile, so React's
-// copy of the tree no longer matches the DOM there. Sidebar and
-// SidebarMain must render for the layout's whole life: to drop the
-// sidebar, unmount (or re-key) the layout.
+// The layout wires toggles to the panel by `sidebarId`. sidebar.js owns
+// the state (mobile modal, icon rail, remembered preference); React hears
+// it through m-on-toggle and drives it through the element's
+// open/close/toggle. On mobile the module makes the panel itself a modal
+// in place (attributes only, nothing moves), so Sidebar and SidebarMain
+// may render conditionally: the layout re-enhances when either changes.
 
-import { createContext, use, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { createContext, use, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { HostProps, Style, VocabProps } from "./internal/types.js";
 import { MicaModule } from "./internal/modules.js";
 import { useMergedRef } from "./internal/open-state.js";
@@ -33,13 +30,12 @@ import { usePending } from "./internal/pending.js";
 
 type LayoutElement = HTMLElement & { open?(): void; close?(): void; toggle?(): void };
 
-/** Reported by sidebar.js: whether the panel is expanded (mobile: the dialog is open), and in which mode. */
+/** Reported by sidebar.js: whether the panel is expanded (mobile: the modal panel is open), and in which mode. */
 export type SidebarState = { expanded: boolean; mobile: boolean };
 
 type SidebarContext = {
   sidebarId: string;
   state: SidebarState | null;
-  layout: RefObject<LayoutElement | null>;
   actions: { open(): void; close(): void; toggle(): void };
 };
 const SidebarContext = createContext<SidebarContext | null>(null);
@@ -54,14 +50,12 @@ export type SidebarLayoutProps = HostProps<
   VocabProps<"m-sidebar-layout"> & {
     /** The panel's id: wires the toggles, and names the remembered collapse preference — keep it stable across pages. */
     sidebarId: string;
-    /** Accessible name of the mobile dialog, e.g. "Workspace navigation". */
-    dialogLabel: string;
     /** Every change of expanded state or mode, and once when the module first resolves it. */
     onToggle?: (state: SidebarState) => void;
     children?: ReactNode;
   }
 >;
-export function SidebarLayout({ sidebarId, dialogLabel, onToggle, ref, children, ...props }: SidebarLayoutProps) {
+export function SidebarLayout({ sidebarId, onToggle, ref, children, ...props }: SidebarLayoutProps) {
   const layout = useRef<LayoutElement>(null);
   const merged = useMergedRef(layout, ref);
   const [state, setState] = useState<SidebarState | null>(null);
@@ -91,44 +85,32 @@ export function SidebarLayout({ sidebarId, dialogLabel, onToggle, ref, children,
     }),
     [],
   );
-  const ctx = useMemo(() => ({ sidebarId, state, layout, actions }), [sidebarId, state, actions]);
+  const ctx = useMemo(() => ({ sidebarId, state, actions }), [sidebarId, state, actions]);
 
   return (
     <SidebarContext value={ctx}>
       <m-sidebar-layout {...props} {...usePending()} ref={merged}>
         {children}
-        <dialog data-sidebar-dialog="" aria-label={dialogLabel} />
       </m-sidebar-layout>
       <MicaModule name="sidebar" />
     </SidebarContext>
   );
 }
 
+export type SidebarProps = HostProps<
+  VocabProps<"m-sidebar"> & {
+    /** Accessible name of the panel when it is a modal on mobile, e.g. "Workspace navigation". */
+    dialogLabel: string;
+    children?: ReactNode;
+  }
+>;
 /** The panel. Contains an optional header/footer and a named native nav. */
-export function Sidebar({ ref, ...props }: HostProps<{ children?: ReactNode }>) {
-  const ctx = useSidebarContext("Sidebar");
-  const local = useRef<HTMLElement>(null);
-  const merged = useMergedRef(local, ref);
-  useLayoutEffect(() => {
-    const el = local.current;
-    return () => {
-      // When the layout itself unmounts (or StrictMode simulates it), React
-      // detaches the layout's ref before this cleanup: nothing to guard.
-      const layout = ctx.layout.current;
-      if (!el || !layout) return;
-      // Removed while the layout stays. sidebar.js may have moved it into
-      // the dialog, where React's removal would throw; put it back first.
-      if (el.parentElement !== layout) {
-        el.closest("dialog")?.close();
-        layout.insertBefore(el, layout.querySelector(":scope > [data-sidebar-main]"));
-      }
-      console.error("mica: <Sidebar> must render for its <SidebarLayout>'s whole life. To remove it, unmount or re-key the layout.");
-    };
-  }, [ctx.layout]);
-  return <m-sidebar {...props} ref={merged} id={ctx.sidebarId} />;
+export function Sidebar({ dialogLabel, ...props }: SidebarProps) {
+  const { sidebarId } = useSidebarContext("Sidebar");
+  return <m-sidebar {...props} dialog-label={dialogLabel} id={sidebarId} />;
 }
 
-/** Opens the mobile dialog or toggles the desktop rail. Anywhere in SidebarMain; give it a stable accessible name. */
+/** Opens the mobile panel or toggles the desktop rail. Anywhere in SidebarMain; give it a stable accessible name. */
 export function SidebarToggle(props: Omit<ComponentProps<"button">, "style"> & { style?: Style }) {
   const { sidebarId } = useSidebarContext("SidebarToggle");
   // aria-controls is the layout's to wire (it wins over a passed one); TS

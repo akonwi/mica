@@ -151,14 +151,14 @@ Three rules keep the adapter honest:
    attribute only during SSR and hydration (`internal/pending.tsx`), so a
    Suspense boundary that hydrates after its module loaded isn't rebuilt
    on the client. Plain HTML never sets it.
-3. **A module that moves a node React owns keeps that node fixed.**
-   `sidebar.js` moves the panel into the mobile dialog. React can't
-   reconcile a moved node's old parent, so `Sidebar` renders at a position
-   React never inserts before or removes, for the layout's life; if a
-   consumer breaks that, it restores the node before React removes it and
-   reports the misuse instead of letting React throw. (`combobox.js` used
-   to move its status; it now shows a copy instead.)
+3. **Modules don't move nodes a framework owns.** React can't reconcile a
+   moved node's old parent, so a module changes attributes in place or
+   shows a copy, never relocates authored markup. The mobile sidebar is
+   the panel itself made a modal (a manual popover with the rest of the
+   layout inert), not the panel moved into a `<dialog>`; the combobox
+   popup shows an `aria-hidden` copy of the status, which stays where it
+   was authored as the live region.
 
-Modules also tolerate re-rendered anatomy: tabs, header, and sidebar
-toggles are rescanned or found at use, so framework re-renders that add,
+Modules also tolerate re-rendered anatomy: tabs, header, sidebar
+toggles, and the sidebar panel itself are rescanned or found at use, so framework re-renders that add,
 remove, or replace them work without remounting the host.

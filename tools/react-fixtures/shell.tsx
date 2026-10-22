@@ -1,8 +1,8 @@
 // Navigation shell fixture for tools/react-browser-check.tsx (/shell):
 // header.js and sidebar.js own behavior; React hears the sidebar through
-// onToggle/useSidebar, renders navigation groups conditionally, and (on
-// purpose, against the contract) drops the Sidebar while it lives in the
-// mobile dialog. Callbacks log to window.__log.
+// onToggle/useSidebar, renders navigation groups conditionally, and drops
+// and restores the Sidebar (while it is the open mobile modal, in the
+// check). Callbacks log to window.__log.
 import { startTransition, useState } from "react";
 import {
   Header, HeaderBrand, HeaderMenuButton, NavigationMenu, NavigationPanel,
@@ -43,13 +43,13 @@ export function Shell() {
       </Header>
       <button id="add-group" type="button" onClick={() => setExtraGroup(true)}>Add group</button>
       <button id="narrow" type="button" onClick={() => setNarrow(true)}>Narrow</button>
-      <button id="drop-sidebar" type="button" onClick={() => setShowSidebar(false)}>Drop sidebar</button>
+      <button id="drop-sidebar" type="button" onClick={() => setShowSidebar((v) => !v)}>Drop or restore sidebar</button>
       {/* A non-urgent client render after sidebar.js registered: its first
           report comes in a microtask, before passive effects would run. */}
       <button id="mount-second" type="button" onClick={() => startTransition(() => setSecond(true))}>Mount second</button>
       {second && (
-        <SidebarLayout id="second" sidebarId="second-sidebar" dialogLabel="Second navigation" persist="false" onToggle={(s) => log(`second:${s.expanded}:${s.mobile}`)}>
-          <Sidebar>
+        <SidebarLayout id="second" sidebarId="second-sidebar" persist="false" onToggle={(s) => log(`second:${s.expanded}:${s.mobile}`)}>
+          <Sidebar dialogLabel="Second navigation">
             <header role="presentation"><SidebarClose aria-label="Close navigation">×</SidebarClose></header>
             <nav aria-label="Second"><SidebarItem href="#s">S</SidebarItem></nav>
           </Sidebar>
@@ -60,14 +60,13 @@ export function Shell() {
       <SidebarLayout
         id="shell"
         sidebarId="shell-sidebar"
-        dialogLabel="Shell navigation"
         collapse="icon"
         persist="false"
         onToggle={(s) => log(`toggle:${s.expanded}:${s.mobile}`)}
         style={{ width: narrow ? "30rem" : "60rem", "--sidebar-height": "16rem" }}
       >
         {showSidebar && (
-          <Sidebar>
+          <Sidebar dialogLabel="Shell navigation">
             <header role="presentation"><SidebarClose aria-label="Close navigation">×</SidebarClose></header>
             <nav aria-label="Shell">
               <SidebarItem href="#overview" aria-label="Overview"><SidebarIcon>O</SidebarIcon><SidebarLabel>Overview</SidebarLabel></SidebarItem>

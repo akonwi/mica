@@ -60,7 +60,7 @@ function Workspace() {
 
   return (
     <>
-      <Sidebar>
+      <Sidebar dialogLabel="Workspace navigation">
         <header role="presentation">
           <SidebarItem as="button" className="workspace-button" type="button" popoverTarget="workspace-menu" aria-label="Switch workspace" title="Switch workspace">
             <span className="brand-mark" data-sidebar-icon="">F</span>
@@ -191,7 +191,7 @@ function App() {
   const options = usePreview(preview, serverOptions);
   useEffect(() => { if (options.scheme) document.documentElement.style.colorScheme = options.scheme === "dark" ? "dark" : "light"; }, [options.scheme]);
   return (
-    <SidebarLayout variant={options.variant === "inset" ? "inset" : "docked"} collapse="icon" sidebarId="sidebar" dialogLabel="Workspace navigation">
+    <SidebarLayout variant={options.variant === "inset" ? "inset" : "docked"} collapse="icon" sidebarId="sidebar">
       <Workspace />
     </SidebarLayout>
   );

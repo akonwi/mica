@@ -44,7 +44,7 @@ button svg { inline-size: 1rem; block-size: 1rem; flex: none; }
 }
 </style></head><body data-example="app">
 <m-sidebar-layout variant="docked" collapse="icon">
-<m-sidebar id="sidebar">
+<m-sidebar id="sidebar" dialog-label="Workspace navigation">
 <header role="presentation"><button class="workspace-button" data-sidebar-item type="button" popovertarget="workspace-menu" aria-label="Switch workspace" title="Switch workspace"><span class="brand-mark" data-sidebar-icon>F</span><span data-sidebar-label><span class="identity"><strong id="workspace-name">Fieldwork</strong><small>Team workspace</small></span></span><svg data-sidebar-chevron aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9 4-4 4 4m-8 6 4 4 4-4"/></svg></button><button type="button" data-variant="ghost" id="close-sidebar" data-sidebar-close aria-label="Close navigation" title="Close navigation"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
 <nav aria-label="Workspace navigation">
 <section><h2>Workspace</h2><a data-sidebar-item href="#home" aria-label="Overview" title="Overview"><svg data-sidebar-icon aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/></svg><span data-sidebar-label>Overview</span></a><a data-sidebar-item href="#inbox" aria-label="Inbox" title="Inbox"><svg data-sidebar-icon aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 4-3 12v4h20v-4L19 4Z"/><path d="M2 15h6l2 3h4l2-3h6"/></svg><span data-sidebar-label>Inbox</span><span data-sidebar-badge>8</span></a>
@@ -68,7 +68,6 @@ button svg { inline-size: 1rem; block-size: 1rem; flex: none; }
 <div class="reference"><p>Existing mica controls, for visual reference</p><button type="button" id="reference-button">Default</button><button type="button" disabled>Disabled</button><m-badge>Badge</m-badge><label><input type="checkbox" checked> Notifications</label></div>
 <p id="feedback" role="status" style="margin-block-start:var(--space-md);color:var(--color-text-muted);font-size:.875rem"></p>
 </main></div>
-<dialog data-sidebar-dialog aria-label="Workspace navigation"></dialog>
 </m-sidebar-layout>
 
 <script>

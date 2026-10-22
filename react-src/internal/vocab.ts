@@ -55,6 +55,7 @@ export const moduleVocab = {
   "m-combobox": { filter: ["manual"] },
   "m-menu": { align: ["start", "end"] },
   "m-sidebar-layout": { collapse: ["icon"], persist: ["false"] },
+  "m-sidebar": { "dialog-label": Str },
 } as const;
 
 type Merged<A, B> = {

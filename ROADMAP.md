@@ -36,12 +36,14 @@ and the enhancement modules (PROGRESSIVE.md § Framework adapters).
   - [x] Hydration gate: `data-m-pending` on tabs, combobox, command,
         menu, header, sidebar.
   - [x] Re-rendered anatomy: tabs and header rescan; sidebar finds
-        toggles at click time.
-  - [ ] Re-parenting: kept rather than removed. The combobox status and
-        sidebar panel moves are made safe by a fixed position in the React
-        anatomy plus a removal guard (PROGRESSIVE.md § Framework adapters,
-        rule 3). Pending confirmation that this is the chosen trade over
-        changing the modules' anatomy.
+        toggles at click time and re-enhances when its panel or main
+        region is replaced.
+  - [x] Re-parenting removed: no module moves authored markup. The
+        combobox popup shows a copy of the status (which stays the live
+        region); the mobile sidebar makes the panel itself the modal
+        (`dialog-label`; the old `<dialog data-sidebar-dialog>` is
+        accepted and ignored). PROGRESSIVE.md § Framework adapters,
+        rule 3.
 - [x] **Phase 4 — docs.** A permanent React edition (`docs/react/`):
       every component page and example app has a React version, with
       live examples server-rendered and hydrated as islands, and a
