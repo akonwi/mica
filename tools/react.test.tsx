@@ -691,7 +691,7 @@ describe("packaging", () => {
     const files = [...new Bun.Glob("**/*.js").scanSync(out)];
     const clients = new Set(files.filter((f) => head(f) === '"use client";'));
     expect([...clients].sort()).toEqual(
-      ["accordion.js", "choice.js", "combobox.js", "dialog.js", "header.js", "internal/modules.js", "internal/open-state.js", "internal/pending.js", "menu.js", "popover.js", "sidebar.js", "tabs.js"],
+      ["accordion.js", "choice.js", "combobox.js", "dialog.js", "header.js", "internal/modules.js", "internal/open-state.js", "internal/pending.js", "menu.js", "popover.js", "sidebar.js", "tabs.js", "toast.js"],
     );
     for (const f of files.filter((f) => !clients.has(f))) {
       const js = readFileSync(join(out, f), "utf8");

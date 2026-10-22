@@ -1,21 +1,33 @@
-// toast(): show an <m-toast> through toast.js, loaded on first use.
+"use client";
+// useToast(): show an <m-toast> through toast.js.
 //
-// Safe to import anywhere, including server-rendered modules: toast.js
-// defines a custom element, so it's only imported when toast() is first
-// called (in the browser). Same signature as toast.js's own export.
+//   const toast = useToast();
+//   <button onClick={() => toast("Saved", { variant: "success" })}>Save</button>
+//
+// The hook loads toast.js after mount, so the first toast isn't held up by
+// the import; the module owns the stack, timers, and cleanup (no provider:
+// there's no shared state to hold). The returned function is stable.
 
+import { useEffect } from "react";
 import { loadMicaModule } from "./internal/loaders.js";
 
 export type ToastOptions = {
   description?: string;
   variant?: "success" | "warning" | "danger";
-  /** Auto-dismiss delay in ms. */
+  /** Auto-dismiss delay in ms; 0 keeps it until dismissed. */
   duration?: number;
 };
 
-/** Create, show, and resolve with an <m-toast>. Browser only. */
-export async function toast(title: string, options?: ToastOptions): Promise<HTMLElement> {
-  if (typeof document === "undefined") throw new Error("mica: toast() runs in the browser, not during server rendering.");
-  const { toast: show } = await loadMicaModule("toast");
-  return show(title, options);
+/** Create, show, and resolve with an <m-toast>. */
+export type ShowToast = (title: string, options?: ToastOptions) => Promise<HTMLElement>;
+
+const show: ShowToast = async (title, options) => {
+  if (typeof document === "undefined") throw new Error("mica: toasts show in the browser, not during server rendering.");
+  const { toast } = await loadMicaModule("toast");
+  return toast(title, options);
+};
+
+export function useToast(): ShowToast {
+  useEffect(() => { void loadMicaModule("toast"); }, []);
+  return show;
 }

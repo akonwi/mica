@@ -24,7 +24,7 @@ and the enhancement modules (PROGRESSIVE.md § Framework adapters).
       `data-table-sticky`) stay plain attributes.
 - [x] **Phase 3a — JS-enhanced.** `Tabs` (string values, controlled),
       `Menu` (+ submenus via nested `Popover`), `CommandPalette`,
-      `Combobox`, `Breadcrumbs`, lazy `toast()`.
+      `Combobox`, `Breadcrumbs`, `useToast()`.
 - [x] **Phase 3b — navigation shell.** `Header`, `HeaderNav`,
       `NavigationMenu`, `HeaderMenuButton`, `SidebarLayout` (+ `onToggle`,
       `useSidebar`), `Sidebar`, `SidebarToggle`, and the header/sidebar

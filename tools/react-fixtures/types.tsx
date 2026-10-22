@@ -99,7 +99,18 @@ export function SidebarStatus() {
   void [open, close, toggle];
   return state === null ? null : <p>{state.mobile ? "mobile" : "desktop"} {String(state.expanded)}</p>;
 }
-void M.toast("Saved", { variant: "success", duration: 3000 });
+export function ToastButton() {
+  const toast = M.useToast();
+  return <button onClick={() => void toast("Saved", { variant: "success", duration: 3000 })}>Save</button>;
+}
+export function ToastTypes() {
+  const toast = M.useToast();
+  // @ts-expect-error variant is success | warning | danger
+  void toast("Saved", { variant: "info" });
+  // @ts-expect-error the title is required
+  void toast();
+  return null;
+}
 
 export function InvalidPhase3() {
   return (

@@ -350,9 +350,21 @@ try {
         await p.keyboard.press("Escape");
         await until(p, `!document.querySelector("#crumbs-more details").open`, "breadcrumb Escape");
 
-        // toast: lazy toast.js, shown in the top layer
+        // toast: useToast() preloads toast.js after mount (before any click),
+        // then shows in the top layer
+        // (chunk names are hashed: probe the module's effect instead — once
+        // loaded, it stacks any m-toast that opens. toggle fires async, so
+        // each poll reopens a probe toast and the next one reads it.)
+        await until(p, `(() => {
+          let t = document.querySelector("#toast-probe");
+          if (!t) { t = Object.assign(document.createElement("m-toast"), { id: "toast-probe", popover: "manual" }); document.body.append(t); }
+          if (t.style.getPropertyValue("--m-toast-offset")) { t.hidePopover(); t.remove(); return true; }
+          if (t.matches(":popover-open")) t.hidePopover();
+          t.showPopover();
+          return false;
+        })()`, "useToast preload");
         await p.click("#toast");
-        await until(p, `[...document.querySelectorAll("m-toast")].some(t => t.matches(":popover-open") && t.textContent.includes("Saved"))`, "toast()");
+        await until(p, `[...document.querySelectorAll("m-toast")].some(t => t.matches(":popover-open") && t.textContent.includes("Saved"))`, "useToast() toast");
 
         const errors = await p.evaluate(() => (window as any).__errors as string[]);
         assert(!errors.length && !problems.length, `${name} enhanced: ${[...errors, ...problems].join(" | ")}`);

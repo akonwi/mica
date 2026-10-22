@@ -23,7 +23,7 @@ import {
   Tabs,
   TabsList,
   TabsPanel,
-  toast,
+  useToast,
 } from "@akonwi/mica/react";
 
 const log = (entry: string) => {
@@ -33,6 +33,7 @@ const log = (entry: string) => {
 const CITIES = ["Paris", "Porto", "Prague", "Oslo"];
 
 export function Enhanced() {
+  const showToast = useToast();
   const [tab, setTab] = useState("b");
   const [rejectTabs, setRejectTabs] = useState(false);
   const [extraTab, setExtraTab] = useState(false);
@@ -130,7 +131,7 @@ export function Enhanced() {
         <li><BreadcrumbCurrent>Website refresh</BreadcrumbCurrent></li>
       </Breadcrumbs>
 
-      <button id="toast" type="button" onClick={() => void toast("Saved", { description: "All good.", variant: "success", duration: 60000 })}>
+      <button id="toast" type="button" onClick={() => void showToast("Saved", { description: "All good.", variant: "success", duration: 60000 })}>
         Save
       </button>
     </main>
