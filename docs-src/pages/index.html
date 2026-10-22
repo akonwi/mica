@@ -20,3 +20,9 @@ native elements; the browser ships the interactivity (forms, dialog, tables).
 <b>JS-enhanced</b> — tiny opt-in modules for the few patterns where
 accessibility genuinely requires script; each one enhances working markup,
 never renders it.</p>
+<p>Server-rendering frameworks hydrate markup after it arrives, sometimes in
+parts. A module that has already loaded must not edit markup a framework is
+still hydrating, so the modules that change their markup (tabs, combobox,
+command palette, menu, header, sidebar) skip a host marked
+<code>data-m-pending</code> and enhance it once the attribute is removed.
+Plain HTML never sets it. The React layer sets and removes it for you.</p>

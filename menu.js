@@ -1,6 +1,10 @@
 /* Optional action-menu enhancement over authored native popovers.
  * No actions, labels, icons, or submenu markup are generated. */
+// A framework sets data-m-pending while it hydrates this markup; enhancement
+// waits until the attribute is removed, so it never edits unhydrated DOM.
 class MMenu extends HTMLElement {
+  static observedAttributes = ['data-m-pending'];
+  attributeChangedCallback(name, old, value) { if (value === null && this.isConnected) this.connectedCallback(); }
   #controller;
   #observer;
   #saved = new Map();
@@ -117,7 +121,7 @@ class MMenu extends HTMLElement {
     this.#observer?.observe(this,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden','popovertarget']});
   }
   connectedCallback() {
-    if (this.#controller || !this.hasAttribute('popover')) return;
+    if (this.#controller || !this.hasAttribute('popover') || this.hasAttribute('data-m-pending')) return;
     this.#controller = new AbortController();
     const {signal} = this.#controller;
     this.#observer = new MutationObserver(()=>this.refresh());

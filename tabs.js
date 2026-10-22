@@ -17,6 +17,12 @@
  *
  * Buttons pair with panels positionally, or explicitly via
  * aria-controls="panel-id".
+ *
+ * Tabs and panels may be added or removed later (frameworks, htmx); the
+ * element rescans and keeps the current selection. A user's selection
+ * fires a bubbling `m-on-change` event ({ detail: { index } }); select()
+ * and `selectedIndex` read and set it from script (select() is silent,
+ * like setting a native value).
  */
 
 let uid = 0;
@@ -27,6 +33,7 @@ class MTabs extends HTMLElement {
   #nav = null;
   #overflowing = false;
   #resizeObserver = null;
+  #structureObserver = null;
   #revealFrame = null;
   #onScroll = () => this.#syncOverflow();
   #cancelReveal = () => {
@@ -37,7 +44,7 @@ class MTabs extends HTMLElement {
     const tab = event.target instanceof Element ? event.target.closest("button") : null;
     const index = this.#tabs.indexOf(tab);
     if (index === -1) return;
-    this.select(index);
+    this.#choose(index);
     this.#reveal(index);
   };
   #onKeyDown = (event) => {
@@ -52,21 +59,52 @@ class MTabs extends HTMLElement {
     else if (event.key === "End") next = n - 1;
     if (next === null) return;
     event.preventDefault();
-    this.select(next); // automatic activation, radix-style
+    this.#choose(next); // automatic activation, radix-style
     this.#tabs[next].focus({ preventScroll: true });
     this.#reveal(next);
   };
 
+  static observedAttributes = ["data-m-pending"];
+  attributeChangedCallback(name, old, value) {
+    if (value === null && this.isConnected) this.connectedCallback();
+  }
+
   connectedCallback() {
+    // A framework sets data-m-pending while it hydrates this markup;
+    // enhancement waits until the attribute is removed.
+    if (this.#structureObserver || this.hasAttribute("data-m-pending")) return;
+    this.#setup();
+    this.#structureObserver = new MutationObserver(() => this.#rescan());
+    this.#structureObserver.observe(this, { childList: true, subtree: true });
+  }
+
+  /** Re-run setup when the set of tabs or panels changed (not their content). */
+  #rescan() {
+    const { nav, tabs, panels } = this.#scan();
+    const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+    if (nav === this.#nav && same(tabs, this.#tabs) && same(panels, this.#panels)) return;
+    this.#teardown();
+    this.#setup(false);
+  }
+
+  /** The nav, its tabs, and each tab's panel (by aria-controls, else position). */
+  #scan() {
     const nav = this.querySelector(":scope > nav");
-    if (!nav) return;
-    this.#nav = nav;
-    this.#tabs = [...nav.querySelectorAll("button")];
+    const tabs = nav ? [...nav.querySelectorAll("button")] : [];
     const sections = [...this.querySelectorAll(":scope > section")];
-    this.#panels = this.#tabs.map((b, i) => {
+    const panels = tabs.map((b, i) => {
       const id = b.getAttribute("aria-controls");
       return id ? this.querySelector(`#${CSS.escape(id)}`) : sections[i];
     });
+    return { nav, tabs, panels };
+  }
+
+  #setup(initial = true) {
+    const { nav, tabs, panels } = this.#scan();
+    if (!nav) return;
+    this.#nav = nav;
+    this.#tabs = tabs;
+    this.#panels = panels;
 
     nav.setAttribute("role", "tablist");
     this.#tabs.forEach((tab, i) => {
@@ -85,22 +123,30 @@ class MTabs extends HTMLElement {
     nav.addEventListener("pointerdown", this.#cancelReveal, { passive: true });
     nav.addEventListener("wheel", this.#cancelReveal, { passive: true });
 
-    const initial = this.#tabs.findIndex(
-      (t) => t.hasAttribute("selected") || t.getAttribute("aria-selected") === "true",
-    );
-    const selected = initial === -1 ? 0 : initial;
-    this.select(selected);
+    // A rescan keeps the live selection (aria-selected) over the authored
+    // initial one (selected).
+    const live = this.#tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
+    const authored = live !== -1 ? live : this.#tabs.findIndex((t) => t.hasAttribute("selected"));
+    const selected = authored === -1 ? 0 : authored;
+    this.#apply(selected);
 
     nav.addEventListener("scroll", this.#onScroll, { passive: true });
     this.#resizeObserver = new ResizeObserver(() => this.#measureOverflow());
     this.#resizeObserver.observe(nav);
     this.#tabs.forEach((tab) => this.#resizeObserver.observe(tab));
     this.#measureOverflow();
-    // An initial selection past the rail's edge would load hidden.
-    this.#reveal(selected);
+    // An initial selection past the rail's edge would load hidden. A rescan
+    // keeps the rail where the user left it.
+    if (initial) this.#reveal(selected);
   }
 
   disconnectedCallback() {
+    this.#structureObserver?.disconnect();
+    this.#structureObserver = null;
+    this.#teardown();
+  }
+
+  #teardown() {
     this.#nav?.removeEventListener("click", this.#onClick);
     this.#nav?.removeEventListener("keydown", this.#onKeyDown);
     this.#nav?.removeEventListener("pointerdown", this.#cancelReveal);
@@ -115,6 +161,8 @@ class MTabs extends HTMLElement {
       "--m-tabs-overflow-end",
     ]) this.#nav?.style.removeProperty(property);
     this.#nav = null;
+    this.#tabs = [];
+    this.#panels = [];
     this.#resizeObserver = null;
   }
 
@@ -200,7 +248,35 @@ class MTabs extends HTMLElement {
     this.#revealFrame = requestAnimationFrame(reveal);
   }
 
+  /** Index of the selected tab, or -1 before enhancement. */
+  /** Index of the selected tab, or -1 before enhancement. */
+  get selectedIndex() {
+    this.#sync();
+    return this.#tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+  }
+
+  /** Select a tab by index, silently (like setting a native value). Out of range is ignored. */
   select(index) {
+    this.#sync();
+    if (Number.isInteger(index) && index >= 0 && index < this.#tabs.length) this.#apply(index);
+  }
+
+  // Script may add a tab and select it in one task, before the structure
+  // observer runs; read the live markup first. A cheap identity check.
+  #sync() {
+    if (this.#structureObserver) this.#rescan();
+  }
+
+  /** A user's choice: select, and announce it if it changed. */
+  #choose(index) {
+    const previous = this.selectedIndex;
+    this.#apply(index);
+    if (index !== previous) {
+      this.dispatchEvent(new CustomEvent("m-on-change", { bubbles: true, detail: { index } }));
+    }
+  }
+
+  #apply(index) {
     this.#tabs.forEach((tab, i) => {
       const on = i === index;
       tab.setAttribute("aria-selected", String(on));

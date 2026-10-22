@@ -142,7 +142,24 @@ component inherits the level of the markup it renders.
   API needs an event a module doesn't fire, the event is added to the
   *module* (useful to every consumer), never faked in React.
 
-Two rules keep the adapter honest: server-rendered output is complete
-before any module loads, and a module must not move nodes React owns
-(re-parenting breaks reconciliation). A module that does is fixed before
-its React component ships.
+Three rules keep the adapter honest:
+
+1. **Server-rendered output is complete before any module loads.**
+2. **Modules never edit markup a framework is still hydrating.** A module
+   that changes markup skips a host marked `data-m-pending` and enhances
+   it when the attribute is removed. The React layer renders the
+   attribute only during SSR and hydration (`internal/pending.tsx`), so a
+   Suspense boundary that hydrates after its module loaded isn't rebuilt
+   on the client. Plain HTML never sets it.
+3. **A module that moves a node React owns keeps that node fixed.**
+   `combobox.js` moves the status into its popup and `sidebar.js` moves
+   the panel into the mobile dialog. React can't reconcile a moved node's
+   old parent, so the React component renders it at a position React never
+   inserts before or removes (combobox status first, for the component's
+   life; `Sidebar` for the layout's life). Where a consumer can still break
+   that, the component restores the node before React removes it and
+   reports the misuse instead of letting React throw.
+
+Modules also tolerate re-rendered anatomy: tabs, header, and sidebar
+toggles are rescanned or found at use, so framework re-renders that add,
+remove, or replace them work without remounting the host.

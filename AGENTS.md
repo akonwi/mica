@@ -208,6 +208,16 @@ pointers; the footer's rows-per-page select is the one fine-pointer exception
   provide a fallback/shim (see `invoker.js`) or don't use it. For
   rendering divergence on shipped iOS, use the feedback-loop skill's
   channel 4 (iOS Simulator + self-measuring scratch page).
+- **Listeners above a module run late, and a user event runs microtasks
+  between listeners.** React delegates `onClick`/`onInput` at its root;
+  routers intercept links at the document. A module that checks
+  `event.defaultPrevented` in a `queueMicrotask` doesn't see their
+  `preventDefault()`. That's why plain link clicks close the sidebar,
+  header Menu, and breadcrumb menu whether or not they were prevented.
+  A module listening at the document also runs before React's root
+  handlers (`m-field`: the React example uses `onInputCapture`).
+  Script-dispatched clicks hide both effects, so test with real input
+  (`tools/link-dismiss-check.ts`).
 - Shipped iOS sizes a dialog's fit-content height from children's
   flex-basis: `flex: 1` (basis 0%) collapses the body to a scroll
   strip. Use `flex: 1 1 auto` in top-layer composition (see the

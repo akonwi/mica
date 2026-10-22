@@ -1,30 +1,41 @@
 /* Optional sidebar shell enhancement. The panel, dialog, controls, and all
  * icons are authored HTML. Only the same panel is moved into the native
- * dialog on narrow containers; no UI or navigation is generated. */
+ * dialog on narrow containers; no UI or navigation is generated.
+ *
+ * Toggles and close buttons are found when clicked, so ones rendered or
+ * replaced after enhancement (a remounted page header) work too. Every
+ * change of expanded state or mode fires a bubbling `m-on-toggle` event
+ * with { expanded, mobile }, including once when the initial state
+ * resolves. */
+// A framework sets data-m-pending while it hydrates this markup; enhancement
+// waits until the attribute is removed, so it never edits unhydrated DOM.
 class MSidebarLayout extends HTMLElement {
   #cleanup;
   #actions;
   #refresh;
-  static observedAttributes = ['collapse'];
-  attributeChangedCallback() { this.#refresh?.(); }
+  static observedAttributes = ['collapse', 'data-m-pending'];
+  attributeChangedCallback(name, old, value) {
+    if (name === 'data-m-pending') { if (value === null && this.isConnected) this.connectedCallback(); return; }
+    this.#refresh?.();
+  }
   open() { this.#actions?.open(); }
   close() { this.#actions?.close(); }
   toggle() { this.#actions?.toggle(); }
 
   connectedCallback() {
     queueMicrotask(() => {
-      if (!this.isConnected || this.#cleanup) return;
+      if (!this.isConnected || this.#cleanup || this.hasAttribute('data-m-pending')) return;
       const sidebar = this.querySelector(':scope > m-sidebar');
       const main = this.querySelector(':scope > [data-sidebar-main]');
       const dialog = this.querySelector(':scope > dialog[data-sidebar-dialog]');
       if (!sidebar?.id || !main || !dialog || !('showModal' in dialog) || dialog.open || dialog.children.length) return;
-      const triggers = [...main.querySelectorAll('button[data-sidebar-toggle]')].filter(b => b.getAttribute('aria-controls') === sidebar.id);
-      const closers = [...sidebar.querySelectorAll('button[data-sidebar-close]')];
-      if (!triggers.length || !closers.length) return;
+      const isTrigger = b => b instanceof HTMLButtonElement && b.matches('button[data-sidebar-toggle]') && main.contains(b) && b.getAttribute('aria-controls') === sidebar.id;
+      const triggers = () => [...main.querySelectorAll('button[data-sidebar-toggle]')].filter(isTrigger);
+      if (!triggers().length || !sidebar.querySelector('button[data-sidebar-close]')) return;
       const originalToggleHints = new Map();
       let blocked = false;
       let warned = new Set();
-      const originalExpanded = triggers.map(b => b.getAttribute('aria-expanded'));
+      const originalExpanded = new Map(); // per trigger, recorded before its first write
       const controller = new AbortController();
       const { signal } = controller;
       let mobile = false;
@@ -42,7 +53,9 @@ class MSidebarLayout extends HTMLElement {
         } catch { /* The sidebar still works when cookies are unavailable. */ }
       };
       let canRail = false;
-      let opener = triggers[0];
+      let opener = triggers()[0];
+      const focusOpener = () => (opener?.isConnected && isTrigger(opener) ? opener : triggers()[0])?.focus();
+      let reported;
       const focusable = 'a[href],button:not(:disabled),summary';
       const closePopovers = () => sidebar.querySelectorAll('[popover]:popover-open').forEach(p => p.hidePopover());
       const update = () => {
@@ -50,8 +63,10 @@ class MSidebarLayout extends HTMLElement {
         this.toggleAttribute('data-m-sidebar-rail', rail && canRail && !mobile);
         this.toggleAttribute('data-m-sidebar-can-rail', canRail && !mobile);
         this.toggleAttribute('data-m-sidebar-collapse-blocked', blocked && !mobile);
-        triggers.forEach(button => {
-          button.setAttribute('aria-expanded', String(mobile ? dialog.open : !(rail && canRail)));
+        const expanded = mobile ? dialog.open : !(rail && canRail);
+        triggers().forEach(button => {
+          if (!originalExpanded.has(button)) originalExpanded.set(button, button.getAttribute('aria-expanded'));
+          button.setAttribute('aria-expanded', String(expanded));
           if (blocked && !mobile) {
             if (!originalToggleHints.has(button)) originalToggleHints.set(button, ['aria-disabled', 'title'].map(name => [name, button.getAttribute(name)]));
             button.setAttribute('aria-disabled', 'true');
@@ -64,6 +79,10 @@ class MSidebarLayout extends HTMLElement {
             originalToggleHints.delete(button);
           }
         });
+        if (reported?.expanded !== expanded || reported?.mobile !== mobile) {
+          reported = { expanded, mobile };
+          this.dispatchEvent(new CustomEvent('m-on-toggle', { bubbles: true, detail: { expanded, mobile } }));
+        }
       };
       const setRail = value => {
         closePopovers();
@@ -72,7 +91,7 @@ class MSidebarLayout extends HTMLElement {
         rail = value && canRail;
         if (canRail && rail !== previous) saveRail();
         update();
-        if (sidebar.contains(active) && active instanceof HTMLElement && !active.getClientRects().length) triggers[0].focus();
+        if (sidebar.contains(active) && active instanceof HTMLElement && !active.getClientRects().length) triggers()[0]?.focus();
       };
       const open = () => {
         if (mobile) {
@@ -128,7 +147,7 @@ class MSidebarLayout extends HTMLElement {
           else this.insertBefore(sidebar, main);
           update();
           if (hadSidebarFocus && active instanceof HTMLElement) {
-            if (mobile) opener.focus();
+            if (mobile) focusOpener();
             else {
               // Preserve a focused nested link when returning to desktop.
               if (active.closest('[data-sidebar-subnav]')) rail = false;
@@ -136,16 +155,29 @@ class MSidebarLayout extends HTMLElement {
               if (active.matches('[data-sidebar-close]')) sidebar.querySelector(focusable)?.focus();
               else active.focus();
             }
-          } else if (!mobile && triggers.includes(active) && !canRail) sidebar.querySelector(focusable)?.focus();
+          } else if (!mobile && isTrigger(active) && !canRail) sidebar.querySelector(focusable)?.focus();
         } else update();
       };
-      for (const button of triggers) button.addEventListener('click', () => { opener = button; toggle(); }, { signal });
-      for (const button of closers) button.addEventListener('click', close, { signal });
+      main.addEventListener('click', event => {
+        const button = event.target.closest?.('button[data-sidebar-toggle]');
+        if (isTrigger(button)) { opener = button; toggle(); }
+      }, { signal });
+      sidebar.addEventListener('click', event => {
+        if (event.target.closest?.('button[data-sidebar-close]')) close();
+      }, { signal });
+      // Toggles rendered after enhancement get the current aria state.
+      let pending = false;
+      const triggerObserver = new MutationObserver(() => {
+        if (pending) return;
+        pending = true;
+        queueMicrotask(() => { pending = false; if (!signal.aborted && triggers().some(b => !originalExpanded.has(b))) update(); });
+      });
+      triggerObserver.observe(main, { childList: true, subtree: true });
       dialog.addEventListener('close', () => {
         update();
         // WebKit can leave focus on body after closing a modal that contained
         // a popover. Preserve router-assigned focus elsewhere in the page.
-        if (mobile && (document.activeElement === document.body || dialog.contains(document.activeElement))) opener.focus();
+        if (mobile && (document.activeElement === document.body || dialog.contains(document.activeElement))) focusOpener();
       }, { signal });
       dialog.addEventListener('click', event => {
         if (event.target !== dialog) return;
@@ -160,7 +192,9 @@ class MSidebarLayout extends HTMLElement {
           summary.parentElement.open = true;
         }
         const link = event.target.closest('a[href]');
-        if (link && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) queueMicrotask(() => { if (!event.defaultPrevented && mobile) close(); });
+        // Any plain link click closes, prevented or not: a client-side router
+        // prevents the click and navigates. A modified click opens elsewhere.
+        if (link && mobile && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) close();
       }, { signal });
       const observer = new ResizeObserver(measure);
       observer.observe(this);
@@ -174,6 +208,7 @@ class MSidebarLayout extends HTMLElement {
         controller.abort();
         observer.disconnect();
         anatomyObserver.disconnect();
+        triggerObserver.disconnect();
         closePopovers();
         if (dialog.open) dialog.close();
         this.insertBefore(sidebar, main);
@@ -183,7 +218,7 @@ class MSidebarLayout extends HTMLElement {
             if (value === null) button.removeAttribute(name); else button.setAttribute(name, value);
           }
         }
-        triggers.forEach((b, i) => originalExpanded[i] === null ? b.removeAttribute('aria-expanded') : b.setAttribute('aria-expanded', originalExpanded[i]));
+        for (const [b, value] of originalExpanded) value === null ? b.removeAttribute('aria-expanded') : b.setAttribute('aria-expanded', value);
       };
       this.setAttribute('data-m-sidebar-ready', '');
       measure();

@@ -6,6 +6,14 @@
 
 - **React components** (`@akonwi/mica/react`, React 19+, optional peer dependency). An adapter over mica's markup, not a second implementation: each component renders exactly the documented markup, and CSS-only components are server-component safe. This first release covers the CSS-only set: `VStack`, `HStack`, `ZStack`, `Center`, `Box`, `Grid`, `Sidecar`, `Switcher`, `Reel`, `Frame`, `Cover`, `Badge`, `Avatar`, `Skeleton`, `Card` (+ `CardHeader`, `CardBody`, `CardFooter`), `Callout` (+ `CalloutBody`, `CalloutTitle`, `CalloutActions`, `CalloutDismiss`), and `List` (+ `ListItem` and the row parts). Props mirror the attribute vocabulary (`<VStack gap="lg">`; kebab attributes become camelCase: `sideWidth`). `<Avatar blobatar>` registers `avatar.js` on the client after hydration. Native-behavior components: `Button` (`variant`, `size`; `as` renders a link or router link dressed as a button), `Checkbox` (`indeterminate`), `Switch`, `Segmented` + `SegmentedOption` (controlled or uncontrolled value over native radios), `Stepper` + parts, `Field` + `FieldError` (loads `field.js`), `Dialog` with `DialogTrigger`, `DialogContent`, `DrawerContent` (loads `drawer.js`), `DialogClose`, `DialogDismiss`, `Popover` with `PopoverTrigger`, `PopoverContent`, `PopoverMenu`, `PopoverClose`, and `Accordion` + `AccordionItem` + `AccordionSummary`. Dialogs, popovers, and independent accordion items accept `open`/`defaultOpen`/`onOpenChange`; an exclusive `Accordion` is controlled as one `value`/`onValueChange` (the open item, or null); the native element stays the source of truth for user actions (Esc, light dismiss, `form method="dialog"`, invoker commands — which work before hydration). Collection recipes: `DataTable`, `TableHeading`, `TableToolbar`, `TableFilters`, `TableSearch`, `TableSelection`, `TableClear`, `TableScroll` (loads `table.js`), `TableRegion`, `Table`, `TableDescription`, `TableStateCell`, `TableFooter`, `PageMeta`, `PageSize`, `Pagination`, `PageNumber`, `PageEllipsis`, `PageStatus`, `BottomNav`, `StatGrid`, `Stat` — each takes `as` (e.g. a router link for `PageNumber`). Plain native elements (inputs, radios, select, fieldset, progress, meter) need no component. JS-enhanced components follow in a later release.
 
+- **`tabs.js`:** a bubbling `m-on-change` event (`detail.index`) when the user selects a different tab, a `selectedIndex` property, and a silent `select()` from script that ignores an index with no tab (it used to deselect every tab). Tabs and panels added or removed after enhancement are picked up, keeping the selection. The event is typed on `MTabsElement`, since other modules fire their own `m-on-change`; check `event.target`.
+
+- **`sidebar.js`:** a bubbling `m-on-toggle` event (`detail.expanded`, `detail.mobile`) whenever the panel's state or mode changes, and once when enhancement resolves. Toggles and close buttons rendered or replaced after enhancement now work and receive `aria-expanded`. Typed on `MSidebarLayoutElement`.
+
+- **`header.js`:** the nav, Menu button, and navigation groups are rescanned when they're added, removed, or replaced after enhancement. Adding a plain link keeps the current state, including an open Menu.
+
+- **Hydration gate:** tabs, combobox, command palette, menu, header, and sidebar skip a host marked `data-m-pending` and enhance it when the attribute is removed, so a loaded module never edits markup a framework is still hydrating. Plain HTML never sets it.
+
 ### Changed
 
 - **React JSX typings (`@akonwi/mica/types/react`) now match the CSS exactly.** They used to accept values that never had any effect; TypeScript now rejects them. Rendering is unchanged — these values were always ignored. Migration: delete them.
@@ -14,6 +22,8 @@
   - `m-sidecar` `side="start"` (start is the default; omit `side`)
   - `m-grid` `min="xl"`
   - `m-switcher` `threshold="xs"`
+
+- **Any plain link click now closes the mobile sidebar, the header Menu and its groups, and the breadcrumb ancestor menu, even when something prevents the click.** Client-side routers (React Router, Next, Turbo) prevent link clicks and navigate, and the panel should close for them too. The docs used to promise that a prevented click kept the panel open; in practice that only held for listeners on the link itself, because the check ran in a microtask that user clicks reach before listeners further up. Modified clicks (new tab) still leave the panel open. Migration: a link that should act in place without closing the panel should be a `<button>`; sidebar code that called `layout.close()` after routing can drop it.
 
 ### Fixed
 

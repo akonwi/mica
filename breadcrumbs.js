@@ -47,12 +47,11 @@ class MBreadcrumbOverflow extends HTMLElement {
       }, { signal });
       menu.addEventListener('click', event => {
         if (!event.target.closest('a[href]') || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        queueMicrotask(() => {
-          if (event.defaultPrevented) return;
-          const focused = menu.contains(document.activeElement);
-          close();
-          if (focused) summary.focus();
-        });
+        // Any plain link click closes, prevented or not: a client-side router
+        // prevents the click and navigates. A modified click opens elsewhere.
+        const focused = menu.contains(document.activeElement);
+        close();
+        if (focused) summary.focus();
       }, { signal });
       window.addEventListener('resize', schedule, { signal, passive: true });
       window.addEventListener('scroll', schedule, { signal, passive: true, capture: true });

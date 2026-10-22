@@ -1,11 +1,15 @@
 /* Optional combobox enhancement over authored input + datalist markup.
  * Application code owns fetching and status content. */
 let uid = 0;
+// A framework sets data-m-pending while it hydrates this markup; enhancement
+// waits until the attribute is removed, so it never edits unhydrated DOM.
 class MCombobox extends HTMLElement {
+  static observedAttributes = ['data-m-pending'];
+  attributeChangedCallback(name, old, value) { if (value === null && this.isConnected) this.connectedCallback(); }
   #input; #datalist; #popup; #list; #status; #marker; #controller; #observer;
   #options = []; #active = -1; #saved = new Map(); #dismissed = false; #choosing = false;
   connectedCallback() {
-    if (this.#controller) return;
+    if (this.#controller || this.hasAttribute('data-m-pending')) return;
     this.#input = this.querySelector('input'); this.#datalist = this.querySelector('datalist');
     if (!this.#input || !this.#datalist) return;
     this.#controller = new AbortController();

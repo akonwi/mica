@@ -73,6 +73,65 @@ for (const engine of [chromium, webkit]) {
     await standalone.waitForTimeout(100);
     assert(await standalone.locator('#navigation-menu-demo details').first().getAttribute('open') !== null, 'No-toggle enhancement closed group');
     await standalone.close();
+    {
+      // Late anatomy (framework re-renders): new groups and a replaced menu
+      // button are enhanced; other changes keep state; data-m-pending defers.
+      const page = await browser.newPage({ viewport: { width: 1100, height: 950 } });
+      const errors: string[] = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.goto('http://localhost:8471/examples/navigation-menu.html');
+      await page.locator('[data-m-navigation-ready]').waitFor();
+      await page.evaluate(() => {
+        const group = document.createElement('details');
+        group.id = 'late-group';
+        group.innerHTML = '<summary>Late</summary><div data-nav-panel><a href="#late">Late link</a></div>';
+        document.getElementById('site-nav')!.append(group);
+      });
+      await page.waitForTimeout(50);
+      await page.locator('#late-group summary').click();
+      await page.waitForFunction(() => document.querySelector<HTMLElement>('#late-group [data-nav-panel]')!.style.getPropertyValue('--m-nav-left') !== '');
+      await page.locator('#site-nav > details:first-of-type summary').click();
+      // details toggle events are async; the module closes siblings in one.
+      await page.waitForFunction(() => !document.querySelector<HTMLDetailsElement>('#late-group')!.open, null, { timeout: 2000 })
+        .catch(() => { throw new Error('Late group is not exclusive'); });
+      await page.locator('h1').click();
+      await page.setViewportSize({ width: 390, height: 844 });
+      const nav = page.locator('#site-nav');
+      await page.locator('[data-menu]').waitFor({ state: 'visible' });
+      await page.locator('[data-menu]').click();
+      assert(await nav.evaluate(e => e.matches(':popover-open')), 'Compact menu did not open');
+      await page.evaluate(() => document.getElementById('site-nav')!.append(Object.assign(document.createElement('a'), { href: '#added', textContent: 'Added' })));
+      await page.waitForTimeout(50);
+      assert(await nav.evaluate(e => e.matches(':popover-open')), 'Adding a link rescanned and closed the menu');
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => {
+        const old = document.querySelector('m-header > [data-menu]')!;
+        const fresh = old.cloneNode(true) as HTMLElement;
+        fresh.id = 'fresh-menu';
+        old.replaceWith(fresh);
+      });
+      await page.waitForTimeout(50);
+      await page.locator('#fresh-menu').click();
+      assert(await nav.evaluate(e => e.matches(':popover-open')), 'Replaced menu button does not open the menu');
+      await page.keyboard.press('Escape');
+      const gate = await page.evaluate(async () => {
+        const header = document.createElement('m-header');
+        header.setAttribute('data-m-pending', '');
+        header.innerHTML = '<nav id="gated-nav" aria-label="Gated"><a href="#g">G</a></nav><button type="button" data-menu popovertarget="gated-nav">Menu</button>';
+        document.body.append(header);
+        await new Promise(r => setTimeout(r, 50));
+        const before = header.hasAttribute('data-m-header-collapsed');
+        header.removeAttribute('data-m-pending');
+        await new Promise(r => setTimeout(r, 50));
+        const after = header.hasAttribute('data-m-header-collapsed');
+        header.remove();
+        return { before, after };
+      });
+      assert(!gate.before && gate.after, `Gate: ${JSON.stringify(gate)}`);
+      assert(!errors.length, errors.join('\n'));
+      await page.close();
+      console.log(`${engine.name()} late groups, replaced menu button, link churn, hydration gate: passed`);
+    }
     const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     await page.goto('http://localhost:8471/examples/navigation-menu.html');
     await page.locator('summary').first().click();

@@ -218,6 +218,68 @@ for (const engine of [chromium, webkit]) {
       await context.close();
       console.log(`${engine.name()} cookie restore, opt-out, identity, mobile isolation, reconnect, and unavailable storage: PASS`);
     }
+    {
+      // Script contract: m-on-toggle reports state; toggles rendered after
+      // enhancement (a framework remount) work; data-m-pending defers.
+      const page = await browser.newPage({ viewport: { width: 1200, height: 850 } });
+      const errors: string[] = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.addInitScript(() => {
+        (window as any).toggles = [];
+        document.addEventListener('m-on-toggle', e => (window as any).toggles.push(JSON.stringify((e as CustomEvent).detail)));
+      });
+      await page.goto(`${origin}/examples/sidebar.html`);
+      await page.locator('m-sidebar-layout[data-m-sidebar-ready]').waitFor();
+      const toggles = () => page.evaluate(() => (window as any).toggles as string[]);
+      const last = async () => (await toggles()).at(-1);
+      const state = (expanded: boolean, mobile: boolean) => JSON.stringify({ expanded, mobile });
+      assert(JSON.stringify(await toggles()) === JSON.stringify([state(true, false)]), `Initial m-on-toggle: ${await toggles()}`);
+      await page.locator('[data-sidebar-toggle]').click();
+      assert(await last() === state(false, false), `Rail m-on-toggle: ${await toggles()}`);
+      const count = (await toggles()).length;
+      await page.waitForTimeout(100);
+      assert((await toggles()).length === count, 'm-on-toggle repeated without a change');
+      // Replace the toggle: the fresh one gets aria-expanded and controls the layout.
+      await page.evaluate(() => {
+        const old = document.querySelector('[data-sidebar-toggle]')!;
+        const fresh = old.cloneNode(true) as HTMLElement;
+        fresh.removeAttribute('aria-expanded');
+        fresh.id = 'fresh-toggle';
+        old.replaceWith(fresh);
+      });
+      await page.waitForFunction(() => document.getElementById('fresh-toggle')!.getAttribute('aria-expanded') === 'false');
+      await page.locator('#fresh-toggle').click();
+      assert(await last() === state(true, false), `Late toggle did not expand: ${await toggles()}`);
+      assert(await page.locator('#fresh-toggle').getAttribute('aria-expanded') === 'true', 'Late toggle state not synced');
+      await page.setViewportSize({ width: 390, height: 850 });
+      await page.locator('m-sidebar-layout[data-m-sidebar-mobile]').waitFor();
+      assert(await last() === state(false, true), `Mobile m-on-toggle: ${await toggles()}`);
+      await page.locator('#fresh-toggle').click();
+      assert(await last() === state(true, true), `Mobile open m-on-toggle: ${await toggles()}`);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.activeElement?.id === 'fresh-toggle');
+      // The dialog's close event (and so the report) is asynchronous.
+      await page.waitForFunction(s => (window as any).toggles.at(-1) === s, state(false, true), { timeout: 2000 })
+        .catch(async () => { throw new Error(`Mobile close m-on-toggle: ${await toggles()}`); });
+      // Gate: a pending layout is left alone until the attribute goes.
+      const gate = await page.evaluate(async () => {
+        const host = document.createElement('div');
+        host.innerHTML = `<m-sidebar-layout data-m-pending><m-sidebar id="gated"><header role="presentation"><button type="button" data-sidebar-close aria-label="Close">x</button></header><nav aria-label="Gated"><a data-sidebar-item href="#g">G</a></nav></m-sidebar><div data-sidebar-main><button type="button" data-sidebar-toggle aria-controls="gated" aria-label="Toggle">T</button></div><dialog data-sidebar-dialog aria-label="Gated"></dialog></m-sidebar-layout>`;
+        document.body.append(host);
+        const layout = host.firstElementChild!;
+        await new Promise(r => setTimeout(r, 50));
+        const before = layout.hasAttribute('data-m-sidebar-ready');
+        layout.removeAttribute('data-m-pending');
+        await new Promise(r => setTimeout(r, 50));
+        const after = layout.hasAttribute('data-m-sidebar-ready');
+        host.remove();
+        return { before, after };
+      });
+      assert(!gate.before && gate.after, `Gate: ${JSON.stringify(gate)}`);
+      assert(!errors.length, errors.join('\n'));
+      await page.close();
+      console.log(`${engine.name()} m-on-toggle, late toggles, hydration gate: PASS`);
+    }
     const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 850 } });
     await page.goto(`${origin}/examples/sidebar.html`);
     assert(await page.locator('m-sidebar > nav').isVisible(), 'No-JS sidebar hidden');

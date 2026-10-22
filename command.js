@@ -1,7 +1,9 @@
 // Optional light-DOM enhancement. Buttons and links remain authored by the app.
 let nextId = 0;
+// A framework sets data-m-pending while it hydrates this markup; enhancement
+// waits until the attribute is removed, so it never edits unhydrated DOM.
 class MCommand extends HTMLElement {
-  static observedAttributes = ['filter'];
+  static observedAttributes = ['filter', 'data-m-pending'];
   #controller;
   #observer;
   #saved = new Map();
@@ -17,7 +19,7 @@ class MCommand extends HTMLElement {
     else element.setAttribute(name, String(value));
   }
   connectedCallback() {
-    if (this.#controller) return;
+    if (this.#controller || this.hasAttribute('data-m-pending')) return;
     this.#controller = new AbortController();
     const options = {signal: this.#controller.signal};
     this.addEventListener('input', event => {
@@ -59,7 +61,10 @@ class MCommand extends HTMLElement {
     }
     this.#saved.clear(); this.#active = null;
   }
-  attributeChangedCallback() { if (this.#controller) this.refresh(); }
+  attributeChangedCallback(name, old, value) {
+    if (name === 'data-m-pending') { if (value === null && this.isConnected) this.connectedCallback(); return; }
+    if (this.#controller) this.refresh();
+  }
   #watch() {
     this.#observer?.observe(this, {subtree:true, childList:true, characterData:true, attributes:true,
       attributeFilter:['hidden','disabled','aria-disabled','data-keywords']});
