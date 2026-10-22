@@ -25,6 +25,8 @@
 
   Also new in the typings: `m-sidebar-layout` `persist="false"`.
 
+- **`combobox.js` no longer moves the authored `role="status"` element into its popup.** It stays where you wrote it as the live region (visually hidden once enhanced), and the popup shows an `aria-hidden` copy kept in sync. A status added or removed after enhancement is picked up, so frameworks can render it conditionally. The status is now announced whether or not the popup is open (it used to be silenced while the popup was hidden). No markup changes; CSS that targeted `[data-combobox-popup] > [role="status"]` should target `[data-combobox-popup] > [data-combobox-status]`.
+
 - **Any plain link click now closes the mobile sidebar, the header Menu and its groups, and the breadcrumb ancestor menu, even when something prevents the click.** Client-side routers (React Router, Next, Turbo) prevent link clicks and navigate, and the panel should close for them too. The docs used to promise that a prevented click kept the panel open; in practice that only held for listeners on the link itself, because the check ran in a microtask that user clicks reach before listeners further up. Modified clicks (new tab) still leave the panel open. Migration: a link that should act in place without closing the panel should be a `<button>`; sidebar code that called `layout.close()` after routing can drop it.
 
 ### Fixed

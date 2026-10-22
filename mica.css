@@ -1876,8 +1876,15 @@
   :where(m-combobox > input) { display: block; inline-size: 100%; }
   :where(m-combobox [role="option"] > small) { display: block; color: var(--color-text-muted); font-size: var(--text-xs); }
   :where(m-combobox [role="option"][aria-disabled="true"]) { opacity: .45; }
-  /* inline padding matches options so status text lines up with labels */
-  :where(m-combobox [data-combobox-popup] > [role="status"]) { margin: 0; padding: var(--space-sm) var(--space-xs); font-size: var(--text-md); color: var(--color-text-muted); }
+  /* the popup's copy of the authored status (combobox.js). Inline padding
+     matches options so status text lines up with labels. */
+  :where(m-combobox [data-combobox-popup] > [data-combobox-status]) { margin: 0; padding: var(--space-sm) var(--space-xs); font-size: var(--text-md); color: var(--color-text-muted); }
+  :where(m-combobox [data-combobox-status] > *) { margin: 0; }
+  /* the authored status stays in place as the live region, heard not seen */
+  :where(m-combobox[data-m-combobox-ready] > [role="status"]) {
+    position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
   :where(m-combobox) [hidden] { display: none; }
 
   /* --- tabs: m-tabs + tabs.js (JS-enhanced) ------------------------------ *

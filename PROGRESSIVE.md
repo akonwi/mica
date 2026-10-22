@@ -152,13 +152,12 @@ Three rules keep the adapter honest:
    Suspense boundary that hydrates after its module loaded isn't rebuilt
    on the client. Plain HTML never sets it.
 3. **A module that moves a node React owns keeps that node fixed.**
-   `combobox.js` moves the status into its popup and `sidebar.js` moves
-   the panel into the mobile dialog. React can't reconcile a moved node's
-   old parent, so the React component renders it at a position React never
-   inserts before or removes (combobox status first, for the component's
-   life; `Sidebar` for the layout's life). Where a consumer can still break
-   that, the component restores the node before React removes it and
-   reports the misuse instead of letting React throw.
+   `sidebar.js` moves the panel into the mobile dialog. React can't
+   reconcile a moved node's old parent, so `Sidebar` renders at a position
+   React never inserts before or removes, for the layout's life; if a
+   consumer breaks that, it restores the node before React removes it and
+   reports the misuse instead of letting React throw. (`combobox.js` used
+   to move its status; it now shows a copy instead.)
 
 Modules also tolerate re-rendered anatomy: tabs, header, and sidebar
 toggles are rescanned or found at use, so framework re-renders that add,

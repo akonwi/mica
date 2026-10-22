@@ -75,7 +75,7 @@ const TOKENS: Record<string, string> = Object.fromEntries(
 const PROBES: [string, string, string[]][] = [
   ["combobox.shell", "m-combobox [data-combobox-popup]", ["background-color", "border-top-width", "padding-top", "inset-block-start"]],
   ["combobox.option", "m-combobox [role=option]", ["font-size", "padding-top", "border-radius"]],
-  ["combobox.status", "#combobox-status [data-combobox-popup] > [role=status]", ["padding-top", "padding-left", "padding-right", "color"]],
+  ["combobox.status", "#combobox-status [data-combobox-popup] > [data-combobox-status]", ["padding-top", "padding-left", "padding-right", "color"]],
   ["menu.shell", "#demo-action-menu", ["background-color", "border-top-width", "padding-top"]],
   ["menu.item", "#demo-action-menu > button", ["font-size", "min-height", "padding-left"]],
   ["menu.heading", "#demo-action-menu > [data-menu-heading]", ["font-size", "text-align"]],

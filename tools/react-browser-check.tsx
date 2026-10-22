@@ -325,16 +325,18 @@ try {
         await until(p, `!document.getElementById("command-empty").hidden`, "command empty");
         await p.fill("#command-input", "");
 
-        // combobox: status moved into the popup, then React updates it and
-        // inserts a sibling before the input — no crash; choice reaches state
+        // combobox: a status rendered after enhancement stays where React put
+        // it (the live region) and the popup shows a hidden copy; React then
+        // updates it and inserts siblings before the input — no crash
         await p.click("#city-status");
         await p.click("#city-input");
         await p.keyboard.type("p");
-        await until(p, `document.querySelector("#city [data-combobox-popup] > [role=status]")?.textContent === "Searching…"`, "status moved + updated");
+        await until(p, `(() => { const s = document.querySelector("#city > [role=status]"), c = document.querySelector("#city [data-combobox-popup] > [data-combobox-status]");
+          return s?.textContent === "Searching…" && !s.hidden && c?.textContent === "Searching…" && !c.hidden && c.getAttribute("aria-hidden") === "true" && !c.querySelector("[role=status]"); })()`, "status in place, copied");
         await p.$eval("#city-hint-toggle", (b: HTMLElement) => b.click()); // popup covers it; the point is the React update
         await until(p, `!!document.getElementById("city-hint") && !!document.getElementById("city-hint-end")`, "siblings inserted after enhancement");
         await p.$eval("#city-status", (b: HTMLElement) => b.click());
-        await until(p, `document.querySelector("#city [data-combobox-popup] > [role=status]").hidden`, "status hidden via prop");
+        await until(p, `document.querySelector("#city > [role=status]").hidden && document.querySelector("#city [data-combobox-status]").hidden`, "status hidden via prop");
         await p.$eval("#city-hint-toggle", (b: HTMLElement) => b.click()); // popup covers it; the point is the React update
         await until(p, `!document.getElementById("city-hint") && !document.getElementById("city-hint-end")`, "siblings removed after enhancement");
         await p.keyboard.press("Escape");

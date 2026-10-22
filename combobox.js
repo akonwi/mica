@@ -1,12 +1,15 @@
 /* Optional combobox enhancement over authored input + datalist markup.
- * Application code owns fetching and status content. */
+ * Application code owns fetching and status content. The authored
+ * [role="status"] stays where it is and stays the live region (visually
+ * hidden once enhanced); the popup shows an aria-hidden copy of it, so
+ * nothing authored moves and a framework can keep rendering it. */
 let uid = 0;
 // A framework sets data-m-pending while it hydrates this markup; enhancement
 // waits until the attribute is removed, so it never edits unhydrated DOM.
 class MCombobox extends HTMLElement {
   static observedAttributes = ['data-m-pending'];
   attributeChangedCallback(name, old, value) { if (value === null && this.isConnected) this.connectedCallback(); }
-  #input; #datalist; #popup; #list; #status; #marker; #controller; #observer;
+  #input; #datalist; #popup; #list; #status; #copy; #controller; #observer;
   #options = []; #active = -1; #saved = new Map(); #dismissed = false; #choosing = false;
   connectedCallback() {
     if (this.#controller || this.hasAttribute('data-m-pending')) return;
@@ -20,18 +23,20 @@ class MCombobox extends HTMLElement {
     this.#input.setAttribute('aria-autocomplete','list'); this.#input.autocomplete='off';
     this.#popup=document.createElement('div');this.#popup.setAttribute('data-combobox-popup','');this.#popup.hidden=true;
     this.#list=document.createElement('div');this.#list.id=`m-cb-${++uid}`;this.#list.setAttribute('role','listbox');
-    this.#popup.append(this.#list);
-    this.#status=this.querySelector(':scope > [role="status"]');
-    if(this.#status){this.#marker=document.createComment('combobox status');this.#status.before(this.#marker);this.#popup.append(this.#status);}
+    this.#copy=document.createElement('div');this.#copy.setAttribute('data-combobox-status','');this.#copy.setAttribute('aria-hidden','true');
+    this.#popup.append(this.#list,this.#copy);
     this.append(this.#popup);this.#input.setAttribute('aria-controls',this.#list.id);
+    this.setAttribute('data-m-combobox-ready','');
     this.#buildOptions();
     this.#observer=new MutationObserver(records=>{
       if(records.some(r=>r.target===this.#datalist||this.#datalist.contains(r.target)))this.#buildOptions();
+      // Status added, removed, or changed (a framework may render it later).
+      if(records.some(r=>r.target===this?r.type==='childList':!this.#popup.contains(r.target)&&!this.#datalist.contains(r.target)&&r.target!==this.#datalist))this.#syncStatus();
       if(!this.#dismissed && this.contains(document.activeElement))this.#openAndFilter();
     });
     this.#observer.observe(this.#datalist,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['value','label','data-key','disabled']});
-    if(this.#status)this.#observer.observe(this.#status,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
-    this.#observer.observe(this,{attributes:true,attributeFilter:['filter']});
+    this.#observer.observe(this,{childList:true,attributes:true,attributeFilter:['filter']});
+    this.#syncStatus();
     this.#input.addEventListener('input',()=>{if(!this.#choosing){this.#dismissed=false;this.#openAndFilter();}},{signal});
     this.#input.addEventListener('focus',()=>{if(!this.#choosing&&!this.#dismissed){this.#dismissed=false;this.#openAndFilter();}},{signal});
     this.#input.addEventListener('pointerdown',()=>{this.#dismissed=false;if(document.activeElement===this.#input)this.#openAndFilter();},{signal});
@@ -40,8 +45,7 @@ class MCombobox extends HTMLElement {
   }
   disconnectedCallback(){
     this.#controller?.abort();this.#controller=null;this.#observer?.disconnect();
-    if(this.#marker){this.#marker.replaceWith(this.#status);this.#marker=null;}
-    this.#popup?.remove();
+    this.#popup?.remove();this.removeAttribute('data-m-combobox-ready');this.#status=null;
     for(const [name,value]of this.#saved){if(value===null)this.#input.removeAttribute(name);else this.#input.setAttribute(name,value);}
     this.#saved.clear();this.#options=[];this.#active=-1;this.#dismissed=false;
   }
@@ -64,6 +68,23 @@ class MCombobox extends HTMLElement {
       row.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')this.#setActive(this.#visible().indexOf(row));});
       this.#list.append(row);return {row,value,key,disabled:source.disabled};
     });this.#active=-1;
+  }
+  // The popup's copy of the authored status: same content, no live region,
+  // no ids. The authored element is the one assistive tech hears.
+  #syncStatus(){
+    const status=this.querySelector(':scope > [role="status"]');
+    if(status!==this.#status){
+      this.#status=status;
+      this.#observer.disconnect();
+      this.#observer.observe(this.#datalist,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['value','label','data-key','disabled']});
+      this.#observer.observe(this,{childList:true,attributes:true,attributeFilter:['filter']});
+      if(status)this.#observer.observe(status,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+    }
+    if(!status){this.#copy.replaceChildren();this.#copy.hidden=true;return;}
+    const clone=status.cloneNode(true);
+    for(const e of clone.querySelectorAll('[id]'))e.removeAttribute('id');
+    this.#copy.replaceChildren(...clone.childNodes);
+    this.#copy.hidden=status.hidden;
   }
   #visible(){return this.#options.filter(o=>!o.row.hidden&&!o.disabled).map(o=>o.row);}
   #openAndFilter(){

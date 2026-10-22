@@ -38,7 +38,8 @@ export function Enhanced() {
   const [rejectTabs, setRejectTabs] = useState(false);
   const [extraTab, setExtraTab] = useState(false);
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<string | null>(null);
+  // undefined until first toggled: the status element is added after enhancement
+  const [status, setStatus] = useState<string | null | undefined>(undefined);
   const [hint, setHint] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   return (

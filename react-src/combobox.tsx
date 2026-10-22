@@ -35,9 +35,9 @@ export type ComboboxOption = { key: string; value: string };
 export type ComboboxProps = HostProps<
   VocabProps<"m-combobox"> & {
     /**
-     * Live status shown in the popup (loading, no results, errors); null or
-     * omitted when idle. Pass the prop from the first render if you'll use
-     * it: the status element is created once.
+     * Live status (loading, no results, errors), announced and shown in the
+     * popup; null or false when idle. While the prop is passed, its live
+     * region stays rendered, so changes to it are announced.
      */
     status?: ReactNode;
     /** An option was chosen (after the input's own input/change events). */
@@ -51,10 +51,6 @@ export function Combobox({ status, onOptionSelect, ref, children, ...props }: Co
   const merged = useMergedRef(local, ref);
   const onSelectRef = useRef(onOptionSelect);
   onSelectRef.current = onOptionSelect;
-  // combobox.js moves the status element into its popup. Rendered first and
-  // for the component's whole life, React never needs it as an insertion
-  // reference or removes it, so the move is safe.
-  const hasStatus = useRef(status !== undefined).current;
 
   useEffect(() => {
     const el = local.current;
@@ -69,7 +65,7 @@ export function Combobox({ status, onOptionSelect, ref, children, ...props }: Co
   return (
     <ComboboxContext value={listId}>
       <m-combobox {...props} {...usePending()} ref={merged}>
-        {hasStatus && (
+        {status !== undefined && (
           <p role="status" hidden={status == null || status === false}>
             {status}
           </p>
