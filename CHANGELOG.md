@@ -27,6 +27,7 @@
 
 ### Fixed
 
+- A modal `<dialog>` placed inside `m-vstack`, `m-hstack`, or `m-cover` is centered again. The stacks reset their children's block margins, which removed the dialog's centering margin and pinned it to the top of the viewport (and overrode the drawer's own margins). Dialogs are now skipped, like popovers.
 - React JSX typings now type `m-error` `match`.
 - React JSX typings now include attributes the CSS already supported: `m-center` `max`/`gutter`, `m-box` `pad`, `m-sidecar` `side-width`, `m-reel` `snap`, and `m-zstack` `align`/`justify`.
 
