@@ -144,7 +144,12 @@ class MHeader extends HTMLElement {
     window.addEventListener('resize', measure, { signal, passive: true });
     window.visualViewport?.addEventListener('resize', schedule, { signal, passive: true });
     window.visualViewport?.addEventListener('scroll', schedule, { signal, passive: true });
-    const observer = new ResizeObserver(measure);
+    // Measure a frame later, not inside the observer: collapsing resizes the
+    // observed header, which WebKit reports as a ResizeObserver loop error.
+    let measureFrame = 0;
+    const observer = new ResizeObserver(() => {
+      if (!measureFrame) measureFrame = requestAnimationFrame(() => { measureFrame = 0; measure(); });
+    });
     observer.observe(this);
     for (const group of groups) {
       group.addEventListener('toggle', () => {
@@ -179,6 +184,7 @@ class MHeader extends HTMLElement {
       controller.abort();
       observer.disconnect();
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(measureFrame);
       close();
       closeGroups();
       nav.removeAttribute('data-m-navigation-ready');

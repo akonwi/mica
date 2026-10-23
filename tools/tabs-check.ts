@@ -1,7 +1,8 @@
 // tabs.js module contract (plain HTML, no framework): m-on-change on user
 // selection only, silent select(), selectedIndex, and rescans that keep the
 // selection when tabs/panels are added or removed — but not when panel
-// content changes.
+// content changes — and authored attributes restored when an element
+// leaves or the tabs element is removed.
 import { chromium, webkit } from 'playwright';
 const assert = (v: unknown, message: string) => { if (!v) throw new Error(message); };
 const html = `<!doctype html><link rel="stylesheet" href="/mica.css">
@@ -83,6 +84,53 @@ for (const engine of [chromium, webkit]) {
     await page.keyboard.press('Home');
     s = await state();
     assert(s.index === 0 && s.events.at(-1) === 0, `${engine.name()}: keys after rescan ${JSON.stringify(s)}`);
+    // Restore: every attribute the module wrote goes back as authored when
+    // its element leaves the tabs, or when the tabs element is removed; a
+    // reconnect still keeps the live selection.
+    const restored = await page.evaluate(async () => {
+      const tick = () => new Promise(r => setTimeout(r, 50));
+      const attrs = (el: Element) => ['hidden', 'role', 'aria-labelledby', 'tabindex', 'id', 'aria-selected'].map(a => `${a}=${el.getAttribute(a)}`).join(' ');
+      const t = document.createElement('m-tabs');
+      t.innerHTML = '<nav aria-label="Restore"><button>A</button><button id="tb">B</button><button>C</button></nav>'
+        + '<section id="ra" tabindex="-1">a</section><section id="rb">b</section><section id="rc" hidden>c</section>';
+      document.body.append(t);
+      await tick();
+      const moved = document.getElementById('rb')!;
+      const wasHidden = moved.hidden;
+      document.body.append(moved);
+      await tick();
+      const out: Record<string, unknown> = { wasHidden, moved: attrs(moved), movedVisible: moved.getClientRects().length > 0 };
+      (t as any).select(1); // now pairs with panel c
+      await tick();
+      t.remove();
+      await tick();
+      out.reconnectFrom = 1;
+      document.body.append(t);
+      await tick();
+      out.reconnected = (t as any).selectedIndex;
+      t.remove();
+      await tick();
+      const [a, b, c] = [...t.querySelectorAll('button')];
+      out.nav = t.querySelector('nav')!.getAttribute('role');
+      out.tabs = [a, b, c].map(attrs);
+      out.panels = ['ra', 'rc'].map(id => attrs(t.querySelector('#' + id)!));
+      moved.remove();
+      return out;
+    });
+    const expect = {
+      wasHidden: true,
+      moved: 'hidden=null role=null aria-labelledby=null tabindex=null id=rb aria-selected=null',
+      movedVisible: true,
+      reconnectFrom: 1,
+      reconnected: 1,
+      nav: null,
+      tabs: ['hidden=null role=null aria-labelledby=null tabindex=null id=null aria-selected=null',
+        'hidden=null role=null aria-labelledby=null tabindex=null id=tb aria-selected=null',
+        'hidden=null role=null aria-labelledby=null tabindex=null id=null aria-selected=null'],
+      panels: ['hidden=null role=null aria-labelledby=null tabindex=-1 id=ra aria-selected=null',
+        'hidden= role=null aria-labelledby=null tabindex=null id=rc aria-selected=null'],
+    };
+    assert(JSON.stringify(restored) === JSON.stringify(expect), `${engine.name()}: restore\n  got  ${JSON.stringify(restored)}\n  want ${JSON.stringify(expect)}`);
     // Hydration gate: a host marked data-m-pending is left alone until the
     // attribute is removed, then enhanced.
     const gate = await page.evaluate(async () => {
@@ -101,7 +149,7 @@ for (const engine of [chromium, webkit]) {
     });
     assert(gate.before === null && gate.after === 'tablist' && gate.index === 0, `${engine.name()}: gate ${JSON.stringify(gate)}`);
     assert(!errors.length, `${engine.name()}: ${errors}`);
-    console.log(`${engine.name()}: m-on-change on user change only, silent select(), rescan keeps selection, hydration gate: PASS`);
+    console.log(`${engine.name()}: m-on-change on user change only, silent select(), rescan keeps selection, authored attributes restored, hydration gate: PASS`);
   } finally {
     await browser.close();
   }

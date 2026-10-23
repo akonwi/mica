@@ -19,7 +19,9 @@
  * aria-controls="panel-id".
  *
  * Tabs and panels may be added or removed later (frameworks, htmx); the
- * element rescans and keeps the current selection. A user's selection
+ * element rescans and keeps the current selection. Every attribute it
+ * writes is put back as authored when its element leaves the tabs, or
+ * when the tabs element is removed, so a reused panel isn't left hidden. A user's selection
  * fires a bubbling `m-on-change` event ({ detail: { index } }); select()
  * and `selectedIndex` read and set it from script (select() is silent,
  * like setting a native value).
@@ -35,6 +37,10 @@ class MTabs extends HTMLElement {
   #resizeObserver = null;
   #structureObserver = null;
   #revealFrame = null;
+  // Authored values of every attribute this module has written, per element.
+  #authored = new Map();
+  // The live selection across a disconnect, when attributes are restored.
+  #resume = -1;
   #onScroll = () => this.#syncOverflow();
   #cancelReveal = () => {
     if (this.#revealFrame !== null) cancelAnimationFrame(this.#revealFrame);
@@ -74,6 +80,7 @@ class MTabs extends HTMLElement {
     // enhancement waits until the attribute is removed.
     if (this.#structureObserver || this.hasAttribute("data-m-pending")) return;
     this.#setup();
+    this.#resume = -1;
     this.#structureObserver = new MutationObserver(() => this.#rescan());
     this.#structureObserver.observe(this, { childList: true, subtree: true });
   }
@@ -84,7 +91,30 @@ class MTabs extends HTMLElement {
     const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
     if (nav === this.#nav && same(tabs, this.#tabs) && same(panels, this.#panels)) return;
     this.#teardown();
+    const kept = new Set([nav, ...tabs, ...panels]);
+    this.#restore((el) => !kept.has(el));
     this.#setup(false);
+  }
+
+  /** Write an attribute (null removes it), remembering the authored value. */
+  #write(el, name, value) {
+    let saved = this.#authored.get(el);
+    if (!saved) this.#authored.set(el, (saved = new Map()));
+    if (!saved.has(name)) saved.set(name, el.getAttribute(name));
+    if (value === null) el.removeAttribute(name);
+    else el.setAttribute(name, value);
+  }
+
+  /** Put authored attributes back on the elements that match. */
+  #restore(which = () => true) {
+    for (const [el, saved] of this.#authored) {
+      if (!which(el)) continue;
+      for (const [name, value] of saved) {
+        if (value === null) el.removeAttribute(name);
+        else el.setAttribute(name, value);
+      }
+      this.#authored.delete(el);
+    }
   }
 
   /** The nav, its tabs, and each tab's panel (by aria-controls, else position). */
@@ -106,15 +136,15 @@ class MTabs extends HTMLElement {
     this.#tabs = tabs;
     this.#panels = panels;
 
-    nav.setAttribute("role", "tablist");
+    this.#write(nav, "role", "tablist");
     this.#tabs.forEach((tab, i) => {
-      tab.setAttribute("role", "tab");
-      tab.id ||= `m-tab-${++uid}`;
+      this.#write(tab, "role", "tab");
+      if (!tab.id) this.#write(tab, "id", `m-tab-${++uid}`);
       const panel = this.#panels[i];
       if (panel) {
-        panel.setAttribute("role", "tabpanel");
-        panel.setAttribute("aria-labelledby", tab.id);
-        panel.tabIndex = 0;
+        this.#write(panel, "role", "tabpanel");
+        this.#write(panel, "aria-labelledby", tab.id);
+        this.#write(panel, "tabindex", "0");
       }
     });
 
@@ -125,7 +155,9 @@ class MTabs extends HTMLElement {
 
     // A rescan keeps the live selection (aria-selected) over the authored
     // initial one (selected).
-    const live = this.#tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
+    // A reconnect keeps the selection it had when removed.
+    const found = this.#tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
+    const live = found !== -1 ? found : this.#resume < this.#tabs.length ? this.#resume : -1;
     const authored = live !== -1 ? live : this.#tabs.findIndex((t) => t.hasAttribute("selected"));
     const selected = authored === -1 ? 0 : authored;
     this.#apply(selected);
@@ -143,7 +175,9 @@ class MTabs extends HTMLElement {
   disconnectedCallback() {
     this.#structureObserver?.disconnect();
     this.#structureObserver = null;
+    this.#resume = this.#tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
     this.#teardown();
+    this.#restore();
   }
 
   #teardown() {
@@ -249,7 +283,6 @@ class MTabs extends HTMLElement {
   }
 
   /** Index of the selected tab, or -1 before enhancement. */
-  /** Index of the selected tab, or -1 before enhancement. */
   get selectedIndex() {
     this.#sync();
     return this.#tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
@@ -279,9 +312,10 @@ class MTabs extends HTMLElement {
   #apply(index) {
     this.#tabs.forEach((tab, i) => {
       const on = i === index;
-      tab.setAttribute("aria-selected", String(on));
-      tab.tabIndex = on ? 0 : -1;
-      this.#panels[i]?.toggleAttribute("hidden", !on);
+      this.#write(tab, "aria-selected", String(on));
+      this.#write(tab, "tabindex", on ? "0" : "-1");
+      const panel = this.#panels[i];
+      if (panel) this.#write(panel, "hidden", on ? null : "");
     });
   }
 }

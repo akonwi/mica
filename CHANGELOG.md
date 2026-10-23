@@ -33,6 +33,8 @@
 
 ### Fixed
 
+- `header.js` no longer triggers "ResizeObserver loop completed with undelivered notifications" in Safari when the header's container narrows past the collapse point; error trackers that capture window errors reported it. The collapse is now measured a frame after the resize.
+- `tabs.js` puts back the attributes it wrote when an element leaves the tabs, or when the tabs element is removed: panels get their authored `hidden`, `role`, `aria-labelledby`, and `tabindex`; tabs and the nav get their authored `role`, `id`, `aria-selected`, and `tabindex`. A panel reused elsewhere used to stay hidden. A moved tabs element keeps its selection.
 - A modal `<dialog>` placed inside `m-vstack`, `m-hstack`, or `m-cover` is centered again. The stacks reset their children's block margins, which removed the dialog's centering margin and pinned it to the top of the viewport (and overrode the drawer's own margins). Dialogs are now skipped, like popovers.
 - React JSX typings now type `m-error` `match`.
 - React JSX typings now include attributes the CSS already supported: `m-center` `max`/`gutter`, `m-box` `pad`, `m-sidecar` `side-width`, `m-reel` `snap`, and `m-zstack` `align`/`justify`.

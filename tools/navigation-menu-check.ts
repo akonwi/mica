@@ -62,6 +62,14 @@ for (const engine of [chromium, webkit]) {
       await page.locator('[data-m-navigation-ready]').waitFor();
       await summary.click();
       assert(await panel.isVisible(), 'Reconnect failed');
+      // Narrowing the header's container collapses it, and back: no
+      // ResizeObserver loop error (WebKit reports one if the observer
+      // collapses the header inside its own callback).
+      await page.locator("label:has-text('Mobile')").click();
+      await page.waitForFunction(() => document.querySelector('m-header')!.hasAttribute('data-m-header-collapsed'));
+      await page.locator("label:has-text('Desktop')").click();
+      await page.waitForFunction(() => !document.querySelector('m-header')!.hasAttribute('data-m-header-collapsed'));
+      await page.waitForTimeout(100);
       await page.evaluate(() => { const e = document.createElement('m-error'); document.body.append(e); if (getComputedStyle(e).display !== 'none') throw Error('Parse canary failed'); e.remove(); });
       assert(!errors.length, errors.join('\n'));
       console.log(`${engine.name()} ${colorScheme} ${direction}: passed`);
