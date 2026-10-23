@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.16.0 — 2026-10-23
+
+Introduces the React layer, `@akonwi/mica/react`: components that render mica's documented markup, server-component safe, with React 19 as an optional peer. Plain HTML is unaffected and existing markup keeps working, but a few contracts changed; each has a migration line below. The mobile sidebar no longer needs its `<dialog data-sidebar-dialog>` (name the panel with `dialog-label` on `<m-sidebar>`), the combobox status stays where you wrote it, plain link clicks close the mobile sidebar and header Menu even when a router prevents them, and the React JSX typings reject values the CSS never supported. List rows may now leave out `data-list-body`.
 
 ### Added
 
