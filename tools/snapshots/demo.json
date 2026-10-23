@@ -414,6 +414,19 @@
     "height": "32px",
     "width": "32px"
    },
+   "list.bare-row": {
+    "font-size": "14px",
+    "line-height": "21.7px",
+    "overflow-wrap": "anywhere"
+   },
+   "list.bare-trailing": {
+    "margin-inline-start": "384.375px"
+   },
+   "list.body-row": {
+    "font-size": "16px",
+    "line-height": "24px",
+    "overflow-wrap": "normal"
+   },
    "list.inset": {
     "list-style-type": "none",
     "padding-left": "24px"
@@ -1657,6 +1670,19 @@
     "font-size": "16px",
     "height": "32px",
     "width": "32px"
+   },
+   "list.bare-row": {
+    "font-size": "14px",
+    "line-height": "21.7px",
+    "overflow-wrap": "anywhere"
+   },
+   "list.bare-trailing": {
+    "margin-inline-start": "384.375px"
+   },
+   "list.body-row": {
+    "font-size": "16px",
+    "line-height": "24px",
+    "overflow-wrap": "normal"
    },
    "list.inset": {
     "list-style-type": "none",

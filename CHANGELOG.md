@@ -10,6 +10,8 @@
 
 - **`sidebar.js`:** a bubbling `m-on-toggle` event (`detail.expanded`, `detail.mobile`) whenever the panel's state or mode changes, and once when enhancement resolves. Toggles and close buttons rendered or replaced after enhancement now work and receive `aria-expanded`. Typed on `MSidebarLayoutElement`.
 
+- **List rows without a body.** A row that is one run of text may leave out `data-list-body` (`<li>Text</li>`, or with a leading or trailing part): the `li` is then its own body, with the list's font size, line height, and wrapping, and a trailing part still sits at the inline end. Such rows used to render in the page's type, overflow on long unbroken text, and keep trailing content next to the text. Rows with a body are unchanged. Several paragraphs, a title with a description, or metadata still need the body.
+
 - **`header.js`:** the nav, Menu button, and navigation groups are rescanned when they're added, removed, or replaced after enhancement. Adding a plain link keeps the current state, including an open Menu.
 
 - **Hydration gate:** tabs, combobox, command palette, menu, header, and sidebar skip a host marked `data-m-pending` and enhance it when the attribute is removed, so a loaded module never edits markup a framework is still hydrating. Plain HTML never sets it.

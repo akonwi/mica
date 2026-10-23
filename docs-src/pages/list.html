@@ -19,7 +19,11 @@
   &lt;/li&gt;
 &lt;/ol&gt;</code></pre>
 <p>Use a native <code>ul</code> or <code>ol</code> with direct <code>li</code> children. Explicit <code>role="list"</code> preserves list semantics when markers are removed in Safari. Use <code>ol</code> when ordering matters. If visible rank matters, author it as leading content; Mica does not generate numbers.</p>
-<p>Rows may contain an optional leading visual, a flexible <code>data-list-body</code>, and optional trailing information or controls. For long notes, put metadata and actions beneath the body text so they can wrap naturally. Use an app-specific rule such as <code>white-space:pre-wrap</code> when notes need to preserve line breaks.</p>
+<pre tabindex="0" aria-label="Rows without a body" data-code="bare"><code>&lt;ul data-list role="list"&gt;
+  &lt;li&gt;Renew the domain before March 3.&lt;/li&gt;
+  &lt;li&gt;Rotate the staging API keys &lt;time data-list-trailing datetime="2026-03-03"&gt;Mar 3&lt;/time&gt;&lt;/li&gt;
+&lt;/ul&gt;</code></pre>
+<p>Rows may contain an optional leading visual, a flexible <code>data-list-body</code>, and optional trailing information or controls. A row that is one run of text may leave out the body: the <code>li</code> is then its own body, with the same type and wrapping, and a trailing part still sits at the inline end. Several paragraphs, a title with a description, or metadata need <code>data-list-body</code>. For long notes, put metadata and actions beneath the body text so they can wrap naturally. Use an app-specific rule such as <code>white-space:pre-wrap</code> when notes need to preserve line breaks.</p>
 <p>These are ordinary lists, not listboxes, menus, or grids. There is no row-wide click target, hover fill, keyboard controller, selection state, or generated icon. Author native links and buttons for actions. Give repeated action buttons record-specific accessible names; keep decorative icons hidden from assistive technology.</p>
 </m-vstack></section>
 <section><m-vstack gap="md"><h2>Dividers and composition</h2>
@@ -34,7 +38,7 @@
 <tr><td><code>ul/ol[data-list]</code></td><td>Native list containing direct list items.</td></tr>
 <tr><td><code>data-dividers="none"</code></td><td>Optional on the list; hides row divider paint.</td></tr>
 <tr><td><code>data-list-leading</code></td><td>Optional direct row child for an authored icon, avatar, or rank.</td></tr>
-<tr><td><code>data-list-body</code></td><td>Flexible row child containing text, links, and optional metadata.</td></tr>
+<tr><td><code>data-list-body</code></td><td>Flexible row child containing text, links, and optional metadata. Optional when the row is one run of text: a row without it is its own body.</td></tr>
 <tr><td><code>data-list-title</code>, <code>data-list-description</code></td><td>Optional emphasis and secondary-text hooks; use an appropriate native element.</td></tr>
 <tr><td><code>data-list-meta</code></td><td>Wrapping secondary information below the main content.</td></tr>
 <tr><td><code>data-list-actions</code></td><td>Wrapping native action buttons, usually within metadata.</td></tr>

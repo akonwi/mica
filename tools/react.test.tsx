@@ -289,6 +289,14 @@ describe("renders the documented markup", () => {
       <M.CalloutDismiss aria-label="Dismiss domain confirmation"><Close /></M.CalloutDismiss>
     </M.Callout>
   ));
+  parity("list", "Rows without a body", (
+    <M.List>
+      <li>Renew the domain before March 3.</li>
+      <li>
+        Rotate the staging API keys <M.ListTrailing as="time" dateTime="2026-03-03">Mar 3</M.ListTrailing>
+      </li>
+    </M.List>
+  ));
   parity("list", "List markup", (
     <M.List ordered>
       <li>
