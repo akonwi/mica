@@ -10,7 +10,7 @@
 //      build emits, and "use client" lands only where it should.
 import { describe, expect, test } from "bun:test";
 import { decodeHTML } from "entities";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { ReactNode } from "react";
@@ -18,6 +18,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { normalize, type Drop } from "./markup-parity.js";
 import { buttonVocab, documentedDefaults, vocab } from "../react-src/internal/vocab.js";
 import * as M from "../react-src/index.js";
+// Resolves "@akonwi/mica/react" to the source (docs-src/react/tsconfig.json paths).
+import { Welcome } from "../docs-src/react/_guide/first-component.js";
 
 const root = resolve(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -289,6 +291,17 @@ describe("renders the documented markup", () => {
       <M.CalloutDismiss aria-label="Dismiss domain confirmation"><Close /></M.CalloutDismiss>
     </M.Callout>
   ));
+  // The React guide's first component renders the markup the guide shows.
+  parity("react", "Rendered markup", <Welcome />);
+  // Every guide snippet on the page is its file in docs-src/react/_guide/,
+  // which is typechecked against the installed package (packaging, below).
+  test("react: guide snippets are their files", () => {
+    const page = read("docs-src/pages/react.html");
+    const blocks = [...page.matchAll(/<pre[^>]*data-guide="([^"]+)"[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/g)];
+    const files = [...new Bun.Glob("*.tsx").scanSync(join(root, "docs-src/react/_guide"))].map((f) => f.replace(/\.tsx$/, "")).sort();
+    expect(blocks.map((m) => m[1]).sort()).toEqual(files);
+    for (const [, name, code] of blocks) expect(decodeHTML(code)).toBe(read(`docs-src/react/_guide/${name}.tsx`).trimEnd());
+  });
   parity("list", "Rows without a body", (
     <M.List>
       <li>Renew the domain before March 3.</li>
@@ -708,6 +721,32 @@ describe("packaging", () => {
       expect(js, `${f} calls a hook`).not.toMatch(/\buse(?:[A-Z]\w*)?\(|createContext\(/);
     }
   }, 60_000);
+
+  // The React guide (docs-src/pages/react.html) shows its snippets as a
+  // reader will type them, /// <reference types> included. Check them the
+  // way a reader's program sees them: from node_modules, against the
+  // package's exports and a fresh build of react/, without skipLibCheck.
+  test("React guide snippets typecheck against the installed package", () => {
+    const stage = mkdtempSync(join(tmpdir(), "mica-guide-"));
+    try {
+      const pkg = join(stage, "node_modules/@akonwi/mica");
+      mkdirSync(pkg, { recursive: true });
+      for (const f of ["package.json", "mica.css", "types", ...new Bun.Glob("*.{js,d.ts}").scanSync(root)]) symlinkSync(join(root, f), join(pkg, f));
+      for (const dep of ["react", "@types"]) symlinkSync(join(root, "node_modules", dep), join(stage, "node_modules", dep));
+      const build = tsc("-p", "tsconfig.build.json", "--outDir", join(pkg, "react"));
+      expect(build.stdout.toString() + build.stderr.toString()).toBe("");
+      mkdirSync(join(stage, "src"));
+      for (const f of new Bun.Glob("*.tsx").scanSync(join(root, "docs-src/react/_guide"))) copyFileSync(join(root, "docs-src/react/_guide", f), join(stage, "src", f));
+      writeFileSync(join(stage, "tsconfig.json"), JSON.stringify({
+        compilerOptions: { target: "es2022", module: "esnext", moduleResolution: "bundler", jsx: "react-jsx", strict: true, noEmit: true, skipLibCheck: false, lib: ["es2022", "dom", "dom.iterable"], types: [] },
+        include: ["src"],
+      }));
+      const run = tsc("-p", join(stage, "tsconfig.json"));
+      expect(run.stdout.toString() + run.stderr.toString()).toBe("");
+    } finally {
+      rmSync(stage, { recursive: true, force: true });
+    }
+  }, 90_000);
 
   // A consumer's program sees every shipped declaration together, and many
   // don't skip lib checks. Two modules once declared the same global event

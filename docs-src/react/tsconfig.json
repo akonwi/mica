@@ -15,5 +15,8 @@
     "types": ["bun"],
     "paths": { "@akonwi/mica/react": ["../../react-src/index.ts"] }
   },
-  "include": ["./**/*.ts", "./**/*.tsx", "../../types/react.d.ts"]
+  "include": ["./**/*.ts", "./**/*.tsx", "../../types/react.d.ts"],
+  // The React guide's snippets are checked as an installed package would
+  // see them (tools/react.test.tsx), not through these source paths.
+  "exclude": ["./_guide"]
 }

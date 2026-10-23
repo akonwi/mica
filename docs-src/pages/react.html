@@ -1,0 +1,128 @@
+<p>The React components live in the same package as the stylesheet. Each one
+renders the markup the rest of these docs show, nothing more: the browser
+and mica's modules supply the behavior, exactly as they do for plain HTML.
+They add typed props, and they load the few modules a component needs.</p>
+<h2>Install</h2>
+<p>React 19 or later. React is an optional peer dependency: projects that
+only use the stylesheet don't need it.</p>
+<pre tabindex="0" aria-label="Install"><code class="language-sh">npm install @akonwi/mica</code></pre>
+<p>Import the stylesheet once, where your app starts: the root layout in
+Next.js, the entry file in Vite. The components never import it for you.</p>
+<pre tabindex="0" aria-label="Import the stylesheet"><code class="language-tsx">import "@akonwi/mica/mica.css";</code></pre>
+<p>Mica's CSS lives in cascade layers, so your own unlayered CSS always wins
+without specificity tricks. See <a href="tokens.html">tokens &amp; theming</a>.</p>
+<h2>A first component</h2>
+<pre tabindex="0" aria-label="First component" data-guide="first-component"><code class="language-tsx">import { Button, Card, CardBody, CardFooter, VStack } from &quot;@akonwi/mica/react&quot;;
+
+export function Welcome() {
+  return (
+    &lt;Card&gt;
+      &lt;CardBody&gt;
+        &lt;VStack gap=&quot;sm&quot;&gt;
+          &lt;h2&gt;Welcome back&lt;/h2&gt;
+          &lt;p&gt;Pick up where you left off.&lt;/p&gt;
+        &lt;/VStack&gt;
+      &lt;/CardBody&gt;
+      &lt;CardFooter divider&gt;
+        &lt;Button type=&quot;button&quot; variant=&quot;primary&quot;&gt;Continue&lt;/Button&gt;
+      &lt;/CardFooter&gt;
+    &lt;/Card&gt;
+  );
+}</code></pre>
+<p>That renders exactly this, the same markup the <a href="card.html">card</a>,
+<a href="vstack.html">vstack</a>, and <a href="button.html">button</a> pages
+document:</p>
+<pre tabindex="0" aria-label="Rendered markup"><code>&lt;m-card&gt;
+  &lt;m-card-body&gt;
+    &lt;m-vstack gap=&quot;sm&quot;&gt;
+      &lt;h2&gt;Welcome back&lt;/h2&gt;
+      &lt;p&gt;Pick up where you left off.&lt;/p&gt;
+    &lt;/m-vstack&gt;
+  &lt;/m-card-body&gt;
+  &lt;m-card-footer divider&gt;
+    &lt;button type=&quot;button&quot; data-variant=&quot;primary&quot;&gt;Continue&lt;/button&gt;
+  &lt;/m-card-footer&gt;
+&lt;/m-card&gt;</code></pre>
+<p>Props mirror the attributes: <code>gap</code> is <code>gap</code>,
+<code>variant</code> becomes <code>data-variant</code>, and kebab-case
+attributes become camelCase (<code>side-width</code> is
+<code>sideWidth</code>). Native defaults stay native: a
+<code>Button</code> is a submit button unless you say otherwise, as in
+HTML.</p>
+<h2>Reading these docs for React</h2>
+<p>Every component page has an <b>HTML | React</b> switch at the top. The
+React edition shows the JSX for each code block and runs its examples as
+React. Prose and API tables are shared; read an attribute in a table as a
+prop by the rules above.</p>
+<h2>Server components and modules</h2>
+<p>The components work in server components. Layout, cards, lists, buttons,
+fields, tables, and the other components without state of their own have
+no <code>"use client"</code> and run on the server. The ones that hold state
+or listen for events are client components: dialogs, popovers,
+accordions, tabs, menus, the combobox, the header, the sidebar, checkbox,
+segmented, and <code>useToast</code>. You can still render them from a server
+file; every export is a flat named export, so there is nothing to dot into.</p>
+<pre tabindex="0" aria-label="Server component" data-guide="server"><code class="language-tsx">// app/page.tsx: a server component, no &quot;use client&quot;.
+import { Card, CardBody, Tab, Tabs, TabsList, TabsPanel, VStack } from &quot;@akonwi/mica/react&quot;;
+
+export default function Page() {
+  return (
+    &lt;VStack gap=&quot;lg&quot;&gt;
+      &lt;Card&gt;
+        &lt;CardBody&gt;&lt;p&gt;Rendered on the server; no JavaScript for this part.&lt;/p&gt;&lt;/CardBody&gt;
+      &lt;/Card&gt;
+      &lt;Tabs defaultValue=&quot;activity&quot;&gt;
+        &lt;TabsList aria-label=&quot;Project&quot;&gt;
+          &lt;Tab value=&quot;activity&quot;&gt;Activity&lt;/Tab&gt;
+          &lt;Tab value=&quot;settings&quot;&gt;Settings&lt;/Tab&gt;
+        &lt;/TabsList&gt;
+        &lt;TabsPanel value=&quot;activity&quot;&gt;…&lt;/TabsPanel&gt;
+        &lt;TabsPanel value=&quot;settings&quot;&gt;…&lt;/TabsPanel&gt;
+      &lt;/Tabs&gt;
+    &lt;/VStack&gt;
+  );
+}</code></pre>
+<p>A component that needs an enhancement module loads it on the client after
+hydration: <code>Tabs</code> loads <code>tabs.js</code>, <code>Menu</code>
+loads <code>menu.js</code>, and so on. Each module is its own chunk, fetched
+only when a component that needs it mounts, and never runs on the server.
+The server-rendered markup is complete without it, so the page reads
+correctly before the module arrives, and stays usable if it never does.</p>
+<p>Hydration is handled for you. While React hydrates, the components mark
+their hosts with <code>data-m-pending</code>, and a module that has already
+loaded leaves those hosts alone until React is done. Plain HTML never needs
+this.</p>
+<h2>Plain tags</h2>
+<p>You don't have to use the components. React 19 renders custom elements
+directly, so <code>&lt;m-vstack gap="lg"&gt;</code> works in JSX as it does
+in HTML. For types, reference mica's JSX typings once. To enhance plain
+markup from a component, render <code>MicaModule</code> with the module's
+name.</p>
+<pre tabindex="0" aria-label="Plain tags" data-guide="plain-tags"><code class="language-tsx">/// &lt;reference types=&quot;@akonwi/mica/types/react&quot; /&gt;
+import { MicaModule } from &quot;@akonwi/mica/react&quot;;
+
+export function Settings() {
+  return (
+    &lt;&gt;
+      &lt;m-tabs&gt;
+        &lt;nav aria-label=&quot;Settings&quot;&gt;
+          &lt;button type=&quot;button&quot;&gt;Profile&lt;/button&gt;
+          &lt;button type=&quot;button&quot;&gt;Billing&lt;/button&gt;
+        &lt;/nav&gt;
+        &lt;section&gt;…profile…&lt;/section&gt;
+        &lt;section&gt;…billing…&lt;/section&gt;
+      &lt;/m-tabs&gt;
+      &lt;MicaModule name=&quot;tabs&quot; /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>Plain tags don't get the hydration gate. Where a module changes the
+markup it enhances (tabs, the combobox, the command palette, menus, the
+header, the sidebar), prefer the component in server-rendered pages: if
+the module is already loaded while that markup is still hydrating, it would
+edit markup React hasn't adopted yet.</p>
+<p>Native elements have no wrapper: inputs, textareas, radios, selects,
+fieldsets, progress, and meter are styled as they are, so you write them as
+plain JSX. A component exists only where mica adds something JSX can't say
+directly: an attribute vocabulary, a set of parts, wiring between elements,
+or state a native attribute can't carry.</p>

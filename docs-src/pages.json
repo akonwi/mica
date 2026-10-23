@@ -16,6 +16,12 @@
     },
     {
       "group": "Start",
+      "slug": "react",
+      "title": "React",
+      "lead": "Typed components that render mica's markup, from server components to hydrated client ones."
+    },
+    {
+      "group": "Start",
       "slug": "tokens",
       "title": "Tokens & theming",
       "lead": "Knobs \u2192 scales \u2192 roles. Theming is swapping token values, never overriding component CSS."

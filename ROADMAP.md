@@ -53,8 +53,11 @@ and the enhancement modules (PROGRESSIVE.md § Framework adapters).
       behavior step by step, in Chromium and WebKit. Guide pages
       (index, accessibility, preset, tokens, theme builder) stay
       HTML-only.
-  - [ ] A React getting-started section (install, CSS import, first
-        component) — the index page doesn't introduce the React layer.
+  - [x] React getting-started page (`docs/react.html`): install, CSS
+        import, a first component and the markup it renders, server
+        components and modules, plain tags. Its snippets are files in
+        `docs-src/react/_guide/`, typechecked against the installed
+        package.
 
 ## Backlog — feel-polish modules (heavier JS)
 

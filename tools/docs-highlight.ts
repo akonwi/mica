@@ -3,6 +3,7 @@ import html from 'highlight.js/lib/languages/xml';
 import css from 'highlight.js/lib/languages/css';
 import javascript from 'highlight.js/lib/languages/javascript';
 import typescript from 'highlight.js/lib/languages/typescript';
+import bash from 'highlight.js/lib/languages/bash';
 import { decodeHTML } from 'entities';
 
 hljs.registerLanguage('html', html);
@@ -10,6 +11,7 @@ hljs.registerLanguage('xml', html); // JSX inside tsx is highlighted as the xml 
 hljs.registerLanguage('css', css);
 hljs.registerLanguage('javascript', javascript);
 hljs.registerLanguage('tsx', typescript);
+hljs.registerLanguage('sh', bash);
 
 /** Highlighted HTML for one plain-text snippet. */
 export function highlight(code: string, language: string): string {
