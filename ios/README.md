@@ -58,6 +58,8 @@ ios/tools/sim.sh build                     # build the demo and install it in a 
 ios/tools/sim.sh test                      # the package's tests
 ios/tools/sim.sh shot button -gallery Button   # ios/out/button.png: one gallery page alone
 ios/tools/sim.sh shot grove -theme grove       # the app in a theme
+ios/tools/sim.sh drive toggle "tap switch 1; wait 2; tap switch 0; wait 2" -gallery Toggle   # ios/out/toggle.mov: a UI test taps, and it is filmed
+swift ios/tools/frames.swift ios/out/toggle.mov ios/out/frames   # the film's frames as pictures
 ios/tools/sim.sh dark                      # the simulator's appearance; light puts it back
 ios/tools/sim.sh stop
 ```

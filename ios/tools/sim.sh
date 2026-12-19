@@ -4,6 +4,7 @@
 #   ios/tools/sim.sh build                 build and install
 #   ios/tools/sim.sh test                  the package's tests
 #   ios/tools/sim.sh shot NAME [ARGS…]     launch with ARGS, save ios/out/NAME.png (3 pixels a point)
+#   ios/tools/sim.sh drive NAME STEPS [ARGS…]  film a UI test working it, as ios/out/NAME.mov
 #   ios/tools/sim.sh dark | light          the simulator's appearance
 #   ios/tools/sim.sh stop                  shut the simulator down
 #
@@ -48,6 +49,27 @@ shot)
     xcrun simctl io "$id" screenshot "out/$name.png" >/dev/null 2>&1
     echo "ios/out/$name.png"
     ;;
+drive)
+    # Films the app while a UI test works it. The steps are in the test's own words:
+    #   ios/tools/sim.sh drive toggle "tap switch 0; wait 1.5" -gallery Toggle
+    # The film has a frame only when the screen changes, and can miss the start of the
+    # first animation after a long still: begin with a tap that doesn't matter.
+    # ios/tools/frames.swift writes its frames as pictures.
+    id=$(boot)
+    name=$2
+    steps=$3
+    shift 3
+    mkdir -p out
+    rm -f "out/$name.mov"
+    xcrun simctl io "$id" recordVideo --codec h264 --force "out/$name.mov" >/dev/null 2>&1 &
+    film=$!
+    TEST_RUNNER_MICA_DRIVE="$steps" TEST_RUNNER_MICA_ARGS="$*" \
+        xcodebuild test -project Demo/MicaDemo.xcodeproj -scheme MicaDemo -destination "id=$id" -derivedDataPath Demo/build \
+        -only-testing:MicaDemoUITests -parallel-testing-enabled NO 2>&1 | grep -E "error:|failed|\*\* TEST" | sort -u || true
+    kill -INT $film
+    wait $film 2>/dev/null || true
+    echo "ios/out/$name.mov"
+    ;;
 dark | light)
     xcrun simctl ui "$(boot)" appearance "$1"
     ;;
@@ -56,7 +78,7 @@ stop)
     [ -n "$id" ] && xcrun simctl shutdown "$id" || true
     ;;
 *)
-    sed -n '2,10p' "$0"
+    sed -n '2,11p' "$0"
     exit 2
     ;;
 esac

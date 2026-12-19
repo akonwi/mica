@@ -19,6 +19,9 @@ public struct MicaSwitch: View {
     public var body: some View {
         MicaUISwitch(isOn: $isOn, theme: theme, isEnabled: isEnabled)
             .fixedSize()
+            // The off track has no colour of its own to set: it is clear, so what is behind
+            // it is its colour.
+            .background(.mica(.switchOff), in: Capsule(style: .continuous))
             .opacity(isEnabled ? 1 : 0.55)
     }
 }
@@ -40,15 +43,28 @@ private struct MicaUISwitch: UIViewRepresentable {
             view.setOn(isOn, animated: !context.transaction.disablesAnimations && context.coordinator.hasAppeared)
         }
         context.coordinator.hasAppeared = true
-        view.isEnabled = isEnabled
-        view.onTintColor = theme.uiColor(.primary)
-        view.thumbTintColor = theme.uiColor(isEnabled ? .surface : .fillStrong)
-        // The off track has no colour of its own to set: it is clear over the view's
-        // background, so the background, cut to the track's shape, is its colour.
-        view.backgroundColor = theme.uiColor(.switchOff)
-        view.layer.cornerRadius = view.bounds.height / 2
-        view.layer.cornerCurve = .continuous
-        view.clipsToBounds = true
+        // Only when they change. This runs as the value does, a moment into the thumb's
+        // animation after a tap, and setting these then, even to what they are, breaks it:
+        // the glass is cut to pieces and the thumb jumps to the end.
+        let look = Look(theme: theme, isEnabled: isEnabled)
+        if context.coordinator.look != look {
+            context.coordinator.look = look
+            view.isEnabled = isEnabled
+            view.onTintColor = theme.uiColor(.primary)
+            view.thumbTintColor = theme.uiColor(isEnabled ? .surface : .fillStrong)
+        }
+    }
+
+    /// The switch's own size, which it keeps whatever frame it is given. SwiftUI asks for
+    /// less otherwise, and the switch hangs out of its frame at the trailing end.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISwitch, context: Context) -> CGSize? {
+        uiView.bounds.size
+    }
+
+    /// What the switch's colours come from, to set them only when it changes.
+    struct Look: Equatable {
+        let theme: MicaTheme
+        let isEnabled: Bool
     }
 
     func makeCoordinator() -> Coordinator {
@@ -58,6 +74,7 @@ private struct MicaUISwitch: UIViewRepresentable {
     @MainActor final class Coordinator: NSObject {
         var isOn: Binding<Bool>
         var hasAppeared = false
+        var look: Look?
 
         init(isOn: Binding<Bool>) {
             self.isOn = isOn

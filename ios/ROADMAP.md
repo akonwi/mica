@@ -54,7 +54,12 @@ Not built:
 
 Known gaps in what is built:
 
-- The switch is the system's own size, which hasn't been measured against the design's 64×28.
+- The switch is the system's own size: its track measures 188×81 pixels at 3 a point in the
+  simulator, about 63×27 points, where the design has 64×28.
+- The switch's off track draws `#616163` in light, where `$ios-switch-off` is `#717171`: the
+  system's own off track is translucent and darkens the colour put behind it.
+- The switch's tap animation was checked frame by frame in the simulator
+  (`ios/tools/sim.sh drive`), not on a device.
 - Dynamic Type: text and icons scale; row and control heights are minimums and grow with
   them. Not yet looked at in the accessibility sizes.
 - Dark is checked for the list, the switch and the tab bar only.
