@@ -96,6 +96,13 @@ struct TogglePage: View {
                 MicaRow("Weekly digest", detail: "A summary of the week's activity, every Monday.") { MicaSwitch(isOn: $digest) }
                 MicaRow("Activity summaries") { MicaSwitch(isOn: $summaries) }.disabled(true)
             }
+            // The switch disabled by itself, off and on, as the board's examples have it.
+            HStack(spacing: 24) {
+                MicaSwitch(isOn: .constant(false))
+                MicaSwitch(isOn: .constant(true))
+            }
+            .disabled(true)
+            .stageRow()
             HStack(spacing: 12) {
                 Toggle(isOn: .constant(false)) { Label("Pinned", mica: .pin) }
                 Toggle(isOn: $pinned) { Label("Pinned", mica: pinned ? .pinFill : .pin) }

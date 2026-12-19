@@ -1,8 +1,8 @@
 import Mica
 import SwiftUI
 
-/// Fieldwork: the app the design's screens are of, built from Mica. Settings has the
-/// gallery, a page for each board of the design's components.
+/// MicaUI: Mica's demo app. A gallery with a page for each board of the design's components,
+/// and Appearance, which sets the theme for all of it.
 @main
 struct MicaDemoApp: App {
     @State private var settings = AppSettings()

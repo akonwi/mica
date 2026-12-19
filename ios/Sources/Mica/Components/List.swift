@@ -332,6 +332,8 @@ public struct MicaRow<Trailing: View>: View {
         .padding(.horizontal, 16)
         .padding(.vertical, detail == nil ? 0 : 10)
         .frame(minHeight: MicaMetric.rowHeight)
+        // A disabled row is at 0.55, and what is in it with it: once, not again for itself.
+        .environment(\.micaIsDimmed, !isEnabled)
         .opacity(isEnabled ? 1 : 0.55)
         .preference(key: MicaDividerInset.self, value: dividerInset)
     }
@@ -410,4 +412,10 @@ extension MicaRow where Trailing == EmptyView {
     ) {
         self.init(label, detail: detail, icon: icon, lead: lead, accessory: accessory, variant: variant, status: status) { EmptyView() }
     }
+}
+
+extension EnvironmentValues {
+    /// Whether a view is inside one that is already drawn at 0.55 for being disabled. One
+    /// that would draw itself at 0.55 for the same reason doesn't, or it would be at 0.3.
+    @Entry var micaIsDimmed: Bool = false
 }

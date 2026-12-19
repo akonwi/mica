@@ -54,17 +54,25 @@ Not built:
 
 Known gaps in what is built:
 
-- The switch is the system's own size: its track measures 188×81 pixels at 3 a point in the
-  simulator, about 63×27 points, where the design has 64×28.
-- The switch's off track draws `#616163` in light, where `$ios-switch-off` is `#717171`: the
-  system's own off track is translucent and darkens the colour put behind it.
-- The switch's tap animation was checked frame by frame in the simulator
-  (`ios/tools/sim.sh drive`), not on a device.
+- The switch is the system's, 63×28 on iOS 26, stretched a sixty-third wider to the design's
+  64×28. Its thumb is the system's 37×24 so stretched, 37.6 wide where the design has 38, and
+  has no shadow at rest where the design has one (1 down, 3 of blur, black at 15%).
+- The switch's off track is the system's translucent one over a colour worked out to come to
+  `$ios-switch-off` under it. With Increase Contrast on in dark, no colour is dark enough to:
+  it comes to about `#818181` where the token is `#7A7A7A`. Worked out, not looked at.
+- The switch's colours were measured in the simulator in light, dark, slate, grove and rose
+  (off), and in light and dark (on, disabled); its tap animation frame by frame there
+  (`ios/tools/sim.sh drive`). Neither on a device.
+- The board's "In use" stage draws a disabled row's switch with a `$color-surface` thumb. The
+  app's is the disabled switch the board's rules give, a `$color-fill-strong` thumb, once at
+  0.55 with its row.
 - Dynamic Type: text and icons scale; row and control heights are minimums and grow with
   them. Not yet looked at in the accessibility sizes.
 - Dark is checked for the list, the switch and the tab bar only.
 
-## Demo app (Fieldwork)
+## Demo app (MicaUI)
+
+The screens below are the design's, which are of an app it calls Fieldwork.
 
 - [x] Component gallery, one page a board's "In use" stage (`-gallery NAME` shows one alone)
 - [x] Appearance: every theme, applied to the whole app
