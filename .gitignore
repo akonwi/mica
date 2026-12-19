@@ -29,3 +29,11 @@ tools/snapshots/.current.json
 
 # Scratch build for the declaration typecheck (tools/react.test.tsx).
 /.react-typecheck/
+
+# Mica for iOS: build output.
+/.build/
+/.swiftpm/
+/ios/out/
+/ios/Demo/build*/
+xcuserdata/
+*.xcuserstate
