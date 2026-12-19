@@ -14,47 +14,55 @@ is ticked when the component is built, shown in the demo and compared with its b
 
 ## Components
 
-Atoms
-- [ ] Button (`MicaButtonStyle`): built, not yet compared
-- [ ] Badge
-- [ ] Label
-- [ ] Toggle: switch and button
-- [ ] Slider
-- [ ] Stepper
-- [ ] Progress
-- [ ] Gauge
+Built and in the demo's gallery, looked at beside its board in the simulator. None has been
+compared with its board pixel by pixel yet; a box is ticked when one has.
 
-Compounds
-- [ ] List: `MicaList`, `MicaSection`, `MicaRow`: built, not yet compared
-- [ ] Form: text row, picker row, date chip
-- [ ] Card and stat
-- [ ] Empty state
-- [ ] Text field (boxed)
-- [ ] Text editor
-- [ ] Picker (menu, inline, palette)
-- [ ] Segmented control
-- [ ] Date picker
-- [ ] Page control
-- [ ] Swipe actions
+- [ ] Button: `MicaButtonStyle` (`.mica`, `.micaCircle`), `.micaLoading`
+- [ ] Badge: `MicaBadge`
+- [ ] Label: `Label(_:mica:)`, `MicaIconView`, a `.secondary` row
+- [ ] Toggle: `MicaSwitch`, `.toggleStyle(.mica)`, `.toggleStyle(.micaButton)`
+- [ ] Slider: the system's, `.micaTint(.primary)`
+- [ ] Stepper: the system's, untouched
+- [ ] Progress: `.progressViewStyle(.mica)`, `MicaSpinner`
+- [ ] Gauge: `.gaugeStyle(.micaCircular)`, `.micaLinear`
+- [ ] List: `MicaList`, `MicaSection`, `MicaRow`, `MicaTrailingText`, `.buttonStyle(.micaRow)`
+- [ ] Form: `MicaTextRow`, `MicaPickerRow`, `MicaFieldError`
+- [ ] Card: `.groupBoxStyle(.mica)`, `.micaCard()`, `MicaStat`, `MicaSkeleton`
+- [ ] Empty state: `MicaEmptyState`
+- [ ] Text field: `MicaField`
+- [ ] Text editor: `MicaTextEditor`
+- [ ] Picker: `MicaPickerRow`, check rows, `MicaSwatchPicker`
+- [ ] Segmented control: `MicaSegmentedControl`
+- [ ] Date picker: the system's, `.micaTint(.accent)`. The chosen day is drawn black, not
+      the accent, on iOS 27.2: not yet looked into.
+- [ ] Page control: `MicaPageControl`
+- [ ] Tab bar: the system's `TabView`, with Mica's icons and the theme's tint
+
+Not built:
+
+- [ ] Swipe actions (the design's plain actions need a gesture of our own)
 - [ ] Pull to refresh
-
-Navigation
-- [ ] Navigation bar
-- [ ] Tab bar
-- [ ] Toolbar
+- [ ] Navigation bar: the title's tracking, the glass back circle without a label
+- [ ] Toolbar: bar items, the "on" state, the prominent confirm
 - [ ] Search
 - [ ] Disclosure
-
-Overlays
-- [ ] Alert and confirmation dialog
-- [ ] Sheet
+- [ ] Alert and confirmation dialog (copy and roles only; the system draws them)
+- [ ] Sheet: the header of ✕, title and ✓
 - [ ] Popover
 - [ ] Tip
-- [ ] Menu and context menu
+- [ ] Menu and context menu (the accent checkmark needs a popover in place of `Menu`)
+
+Known gaps in what is built:
+
+- The switch is the system's own size, which hasn't been measured against the design's 64×28.
+- Dynamic Type: text and icons scale; row and control heights are minimums and grow with
+  them. Not yet looked at in the accessibility sizes.
+- Dark is checked for the list, the switch and the tab bar only.
 
 ## Demo app (Fieldwork)
 
-- [ ] Component gallery, one page a board
+- [x] Component gallery, one page a board's "In use" stage (`-gallery NAME` shows one alone)
+- [x] Appearance: every theme, applied to the whole app
 - [ ] Welcome, Sign in
 - [ ] Overview, Projects, Project detail, Notes
-- [ ] Settings, Appearance, Edit project, Add a note
+- [ ] Settings, Edit project, Add a note

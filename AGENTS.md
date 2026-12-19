@@ -63,6 +63,16 @@ to come from: CSS-only / native behavior / JS-enhanced),
 - Paper file "Mica" — the design source of truth: one artboard per
   component (Light, Dark, Anatomy), bound to tokens. New designs are
   explored and specified there before code; see the `mica-design` skill.
+- `Package.swift`, `ios/` — Mica for iOS: the design system as a Swift package
+  of SwiftUI styles and views (iOS 26), with UIKit where SwiftUI can't reach
+  the design. Its design is the Vellum project "Mica", pages `ios/*`, not the
+  Paper file; `ios/Sources/Mica/Generated/` is written from it by
+  `ios/tools/generate.py` and never edited. `ios/Demo` is an app that uses the
+  package; `ios/tools/sim.sh` builds it, tests the package and takes its
+  picture in a simulator of its own. Read [ios/README.md](ios/README.md) and
+  [ios/ROADMAP.md](ios/ROADMAP.md). None of the web rules below (snapshots,
+  `mica.css`, docs) apply to it, and nothing under `ios/` ships in the npm
+  package.
 - `mockups/` — live prototype pages, only for concepts that need real
   interaction to judge; emptied once a decision is folded in (git
   history is the record).

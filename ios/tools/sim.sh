@@ -44,7 +44,7 @@ shot)
     mkdir -p out
     xcrun simctl terminate "$id" $BUNDLE >/dev/null 2>&1 || true
     xcrun simctl launch "$id" $BUNDLE "$@" >/dev/null
-    sleep "${MICA_SETTLE:-3}"
+    sleep "${MICA_SETTLE:-4}"
     xcrun simctl io "$id" screenshot "out/$name.png" >/dev/null 2>&1
     echo "ios/out/$name.png"
     ;;

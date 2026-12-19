@@ -13,9 +13,12 @@ import SwiftUI
 ///         }
 ///     }
 public struct MicaList<Content: View>: View {
+    let spacing: CGFloat
     let content: Content
 
-    public init(@ViewBuilder content: () -> Content) {
+    /// - Parameter spacing: The room between one section and the next.
+    public init(spacing: CGFloat = 22, @ViewBuilder content: () -> Content) {
+        self.spacing = spacing
         self.content = content()
     }
 
@@ -26,10 +29,14 @@ public struct MicaList<Content: View>: View {
         .listStyle(.plain)
         .listSectionSpacing(0)
         .environment(\.defaultMinListRowHeight, 0)
+        .environment(\.micaSectionSpacing, spacing)
         .scrollContentBackground(.hidden)
         .background(.mica(.grouped))
-        .environment(\.micaIconSize, 17)
     }
+}
+
+extension EnvironmentValues {
+    @Entry var micaSectionSpacing: CGFloat = 22
 }
 
 /// Where a row is in its section's card, which decides its corners, its edges and whether a
@@ -68,6 +75,7 @@ public struct MicaSection<Content: View, Footer: View>: View {
     let header: Text?
     let content: Content
     let footer: Footer
+    @Environment(\.micaSectionSpacing) private var spacing
 
     /// A section whose footer is a view: an error's line, a note with a link.
     public init(_ header: LocalizedStringKey? = nil, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
@@ -84,7 +92,7 @@ public struct MicaSection<Content: View, Footer: View>: View {
                     .foregroundStyle(.mica(.text))
                     .accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .micaListEdge(EdgeInsets(top: 0, leading: 32, bottom: 8, trailing: 32))
+                    .micaListRow(EdgeInsets(top: 0, leading: 32, bottom: 8, trailing: 32))
             }
             Group(subviews: content) { subviews in
                 ForEach(Array(subviews.enumerated()), id: \.element.id) { index, subview in
@@ -116,9 +124,9 @@ public struct MicaSection<Content: View, Footer: View>: View {
                 .micaText(.xs)
                 .foregroundStyle(.mica(.textMuted))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .micaListEdge(EdgeInsets(top: 8, leading: 32, bottom: 0, trailing: 32))
+                .micaListRow(EdgeInsets(top: 8, leading: 32, bottom: 0, trailing: 32))
             // The room between one section and the next.
-            Color.clear.frame(height: 22).micaListEdge(EdgeInsets()).accessibilityHidden(true)
+            Color.clear.frame(height: spacing).micaListRow(EdgeInsets()).accessibilityHidden(true)
         }
     }
 }
@@ -133,8 +141,10 @@ extension MicaSection where Footer == Text? {
 }
 
 extension View {
-    /// A row of a list that is not in a card: a header, a footer, a gap.
-    func micaListEdge(_ insets: EdgeInsets) -> some View {
+    /// Makes the view a row of a `MicaList` that is not in a card: a line of buttons, a
+    /// picture, a card of its own. It is 16 in from the list's sides unless `insets` says
+    /// otherwise, and the room under it is its own to give.
+    public func micaListRow(_ insets: EdgeInsets = EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16)) -> some View {
         listRowInsets(insets)
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
@@ -187,8 +197,12 @@ public struct MicaRow<Trailing: View>: View {
 
     public enum Variant: Sendable {
         case `default`
+        /// A row that is a button: its label at 500, in `$color-text`, not blue.
+        case button
         /// A row that removes something: its label in `$color-danger`.
         case danger
+        /// A row that is secondary to the ones round it: its label and symbol muted.
+        case secondary
     }
 
     /// What the row reports, which colours its symbol and its tile.
@@ -249,9 +263,17 @@ public struct MicaRow<Trailing: View>: View {
         self.trailing = trailing()
     }
 
+    private var labelColor: MicaColor {
+        switch variant {
+        case .default, .button: .text
+        case .danger: .danger
+        case .secondary: .textMuted
+        }
+    }
+
     private var glyphColor: MicaColor {
         switch status {
-        case .none: .text
+        case .none: variant == .secondary ? .textMuted : .text
         case .success: .successText
         case .warn: .warnText
         case .danger: .dangerText
@@ -287,8 +309,8 @@ public struct MicaRow<Trailing: View>: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 label
-                    .micaText(.md)
-                    .foregroundStyle(.mica(variant == .danger ? .danger : .text))
+                    .micaText(.md, weight: variant == .button ? .medium : .regular)
+                    .foregroundStyle(.mica(labelColor))
                     .lineLimit(1)
                 if let detail {
                     detail

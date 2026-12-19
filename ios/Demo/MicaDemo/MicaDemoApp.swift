@@ -1,40 +1,56 @@
 import Mica
 import SwiftUI
 
+/// Fieldwork: the app the design's screens are of, built from Mica. Settings has the
+/// gallery, a page for each board of the design's components.
 @main
 struct MicaDemoApp: App {
-    @State private var on = true
-    @State private var items = ["Palette", "Typography", "Logo"]
+    @State private var settings = AppSettings()
+
     var body: some Scene {
         WindowGroup {
-            NavigationStack {
-                MicaList {
-                    MicaSection("General", footer: "The name and defaults your team sees.") {
-                        MicaRow("Fieldwork Studio")
-                        MicaRow("Weekly digest", accessory: .upDown) { MicaTrailingText("Every Monday") }
-                    }
-                    MicaSection("Notifications") {
-                        MicaRow("Project updates") { Toggle("", isOn: $on).labelsHidden() }
-                        NavigationLink(value: 1) {
-                            MicaRow("Members", icon: .people, accessory: .chevron) { MicaTrailingText("8") }
-                        }.buttonStyle(.micaRow)
-                        Button {} label: { MicaRow("Sync", detail: "Last synced 2 minutes ago", icon: .cloudCheck, status: .success) }.buttonStyle(.micaRow)
-                        Button {} label: { MicaRow("Reset workspace", variant: .danger) }.buttonStyle(.micaRow)
-                    }
-                    MicaSection("Milestones") {
-                        ForEach(items, id: \.self) { item in
-                            MicaRow(item)
-                        }
-                        .onMove { from, to in items.move(fromOffsets: from, toOffset: to) }
-                        .onDelete { items.remove(atOffsets: $0) }
-                    }
+            Group {
+                if let page = Launch.galleryPage {
+                    // One gallery page with nothing round it, for comparing with its board.
+                    page.view
+                        .statusBarHidden()
+                        .persistentSystemOverlays(.hidden)
+                } else {
+                    RootView()
                 }
-                .navigationTitle("Settings")
-                .navigationDestination(for: Int.self) { _ in Text("Members") }
-                .toolbar { EditButton() }
-                .environment(\.editMode, .constant(CommandLine.arguments.contains("-edit") ? .active : .inactive))
             }
-            .micaTheme(.standard)
+            .environment(settings)
+            .micaTheme(settings.theme)
+            .preferredColorScheme(settings.theme.colorScheme)
+        }
+    }
+}
+
+/// What the person chose in Appearance.
+@Observable final class AppSettings {
+    var theme: MicaTheme = Launch.theme ?? .standard
+}
+
+/// What the launch arguments ask for: `-gallery Button`, `-theme slate`.
+enum Launch {
+    static func value(_ name: String) -> String? {
+        let arguments = CommandLine.arguments
+        guard let index = arguments.firstIndex(of: "-" + name), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
+
+    static var galleryPage: GalleryPage? {
+        value("gallery").flatMap { name in GalleryPage.allCases.first { $0.rawValue.caseInsensitiveCompare(name) == .orderedSame } }
+    }
+
+    static var theme: MicaTheme? {
+        switch value("theme") {
+        case "light": .light
+        case "dark": .dark
+        case "slate": .slate
+        case "grove": .grove
+        case "rose": .rose
+        default: nil
         }
     }
 }
