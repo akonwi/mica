@@ -62,7 +62,8 @@ Known gaps in what is built:
   it comes to about `#818181` where the token is `#7A7A7A`. Worked out, not looked at.
 - The switch's colours were measured in the simulator in light, dark, slate, grove and rose
   (off), and in light and dark (on, disabled); its tap animation frame by frame there
-  (`ios/tools/sim.sh drive`). Neither on a device.
+  (`ios/tools/sim.sh drive`). On an iPhone 15 Pro the owner looked at it and passed it;
+  nothing was measured there.
 - The board's "In use" stage draws a disabled row's switch with a `$color-surface` thumb. The
   app's is the disabled switch the board's rules give, a `$color-fill-strong` thumb, once at
   0.55 with its row.
