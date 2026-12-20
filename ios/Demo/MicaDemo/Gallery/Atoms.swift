@@ -96,18 +96,19 @@ struct TogglePage: View {
                 MicaRow("Weekly digest", detail: "A summary of the week's activity, every Monday.") { MicaSwitch(isOn: $digest) }
                 MicaRow("Activity summaries") { MicaSwitch(isOn: $summaries) }.disabled(true)
             }
+            StageCaption("As a button")
+            HStack(spacing: 12) {
+                Toggle(isOn: .constant(false)) { Label("Pinned", mica: .pin) }
+                Toggle(isOn: $pinned) { Label("Pinned", mica: pinned ? .pinFill : .pin) }
+            }
+            .toggleStyle(.micaButton)
+            .stageRow()
             // The switch disabled by itself, off and on, as the board's examples have it.
             HStack(spacing: 24) {
                 MicaSwitch(isOn: .constant(false))
                 MicaSwitch(isOn: .constant(true))
             }
             .disabled(true)
-            .stageRow()
-            HStack(spacing: 12) {
-                Toggle(isOn: .constant(false)) { Label("Pinned", mica: .pin) }
-                Toggle(isOn: $pinned) { Label("Pinned", mica: pinned ? .pinFill : .pin) }
-            }
-            .toggleStyle(.micaButton)
             .stageRow()
         }
     }
@@ -128,7 +129,7 @@ struct SliderPage: View {
                     }
                     .micaText(.sm)
                     .foregroundStyle(.mica(.text))
-                    Slider(value: $days, in: 0...12, step: 1)
+                    Slider(value: $days, in: 0...12, step: 1).frame(height: 36)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -136,7 +137,7 @@ struct SliderPage: View {
             MicaSection("Text size") {
                 HStack(spacing: 12) {
                     MicaIconView(.textformat, size: 14)
-                    Slider(value: $size)
+                    Slider(value: $size).frame(height: 36)
                     MicaIconView(.textformat, size: 22)
                 }
                 .foregroundStyle(.mica(.text))
@@ -145,6 +146,7 @@ struct SliderPage: View {
             }
             MicaSection("Disabled") {
                 Slider(value: $disabled)
+                    .frame(height: 36)
                     .disabled(true)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)

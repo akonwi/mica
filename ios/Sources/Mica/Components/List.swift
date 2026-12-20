@@ -15,6 +15,7 @@ import SwiftUI
 public struct MicaList<Content: View>: View {
     let spacing: CGFloat
     let content: Content
+    @Environment(\.micaIsOnGlass) private var isOnGlass
 
     /// - Parameter spacing: The room between one section and the next.
     public init(spacing: CGFloat = 22, @ViewBuilder content: () -> Content) {
@@ -31,12 +32,29 @@ public struct MicaList<Content: View>: View {
         .environment(\.defaultMinListRowHeight, 0)
         .environment(\.micaSectionSpacing, spacing)
         .scrollContentBackground(.hidden)
-        .background(.mica(.grouped))
+        .background(isOnGlass ? AnyShapeStyle(.clear) : AnyShapeStyle(.mica(.grouped)))
     }
 }
 
 extension EnvironmentValues {
     @Entry var micaSectionSpacing: CGFloat = 22
+    @Entry var micaSectionStyle: MicaSectionStyle = .insetGrouped
+}
+
+/// How a section of a `MicaList` draws its rows.
+public enum MicaSectionStyle: Sendable {
+    /// A card 16 in from the list's sides: `$ios-cell`, bordered, its corners `$radius-lg`.
+    case insetGrouped
+    /// Rows from edge to edge on `$color-surface`, with a hairline above the first and under
+    /// the last.
+    case plain
+}
+
+extension View {
+    /// Sets how the sections in here draw their rows. A list can mix the two.
+    public func micaSectionStyle(_ style: MicaSectionStyle) -> some View {
+        environment(\.micaSectionStyle, style)
+    }
 }
 
 /// Where a row is in its section's card, which decides its corners, its edges and whether a
@@ -51,10 +69,11 @@ enum MicaRowPosition: Sendable {
     var isFirst: Bool { self == .first || self == .only }
     var isLast: Bool { self == .last || self == .only }
 
-    /// The card's outline along this row: its corners on the first and the last.
-    var shape: UnevenRoundedRectangle {
-        let top: CGFloat = isFirst ? MicaRadius.lg : 0
-        let bottom: CGFloat = isLast ? MicaRadius.lg : 0
+    /// The card's outline along this row: its corners on the first and the last, or none in
+    /// a plain section.
+    func shape(_ style: MicaSectionStyle = .insetGrouped) -> UnevenRoundedRectangle {
+        let top: CGFloat = isFirst && style == .insetGrouped ? MicaRadius.lg : 0
+        let bottom: CGFloat = isLast && style == .insetGrouped ? MicaRadius.lg : 0
         return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous)
     }
 }
@@ -76,6 +95,7 @@ public struct MicaSection<Content: View, Footer: View>: View {
     let content: Content
     let footer: Footer
     @Environment(\.micaSectionSpacing) private var spacing
+    @Environment(\.micaSectionStyle) private var style
 
     /// A section whose footer is a view: an error's line, a note with a link.
     public init(_ header: LocalizedStringKey? = nil, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
@@ -83,6 +103,9 @@ public struct MicaSection<Content: View, Footer: View>: View {
         self.content = content()
         self.footer = footer()
     }
+
+    /// How far in from the list's sides the rows are.
+    private var inset: CGFloat { style == .plain ? 0 : 16 }
 
     public var body: some View {
         Section {
@@ -112,12 +135,12 @@ public struct MicaSection<Content: View, Footer: View>: View {
                                     .allowsHitTesting(false)
                             }
                         }
-                        .clipShape(position.shape)
-                        .overlay { MicaCardBorder(position: position).allowsHitTesting(false) }
+                        .clipShape(position.shape(style))
+                        .overlay { MicaCardBorder(position: position, style: style).allowsHitTesting(false) }
                         .navigationLinkIndicatorVisibility(.hidden)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
                         .listRowSeparator(.hidden)
-                        .listRowBackground(position.shape.fill(.mica(.cell)).padding(.horizontal, 16))
+                        .listRowBackground(position.shape(style).fill(.mica(style == .plain ? .surface : .cell)).padding(.horizontal, inset))
                 }
             }
             footer
@@ -155,14 +178,16 @@ extension View {
 /// the bottom on the last.
 struct MicaCardBorder: View {
     let position: MicaRowPosition
+    var style: MicaSectionStyle = .insetGrouped
 
     var body: some View {
         // The whole card's border, with the ends a row in the middle doesn't have pushed
-        // out of sight.
-        position.shape
+        // out of sight: and the sides too, in a plain section.
+        position.shape(style)
             .strokeBorder(.mica(.border), lineWidth: 1)
             .padding(.top, position.isFirst ? 0 : -MicaRadius.lg - 1)
             .padding(.bottom, position.isLast ? 0 : -MicaRadius.lg - 1)
+            .padding(.horizontal, style == .plain ? -1 : 0)
             .clipped()
     }
 }
@@ -220,6 +245,8 @@ public struct MicaRow<Trailing: View>: View {
     let trailing: Trailing
 
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.micaRowIndent) private var indent
+    @Environment(\.micaDisclosureLabel) private var disclosure
 
     public init(
         _ label: LocalizedStringKey,
@@ -233,6 +260,27 @@ public struct MicaRow<Trailing: View>: View {
     ) {
         self.label = Text(label)
         self.detail = detail.map { Text($0) }
+        self.icon = icon
+        self.lead = lead
+        self.accessory = accessory
+        self.variant = variant
+        self.status = status
+        self.trailing = trailing()
+    }
+
+    /// A row whose label and detail are `Text` already: a search result with its match marked.
+    public init(
+        _ label: Text,
+        detail: Text? = nil,
+        icon: MicaIcon? = nil,
+        lead: Lead = .tile,
+        accessory: Accessory = .none,
+        variant: Variant = .default,
+        status: Status = .none,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.label = label
+        self.detail = detail
         self.icon = icon
         self.lead = lead
         self.accessory = accessory
@@ -291,8 +339,8 @@ public struct MicaRow<Trailing: View>: View {
 
     /// Where the divider under the row starts: where its text does.
     private var dividerInset: CGFloat {
-        guard icon != nil else { return 16 }
-        return lead == .tile ? 56 : 52
+        let text: CGFloat = icon == nil ? 16 : lead == .tile ? 56 : 52
+        return text + indent
     }
 
     public var body: some View {
@@ -309,7 +357,7 @@ public struct MicaRow<Trailing: View>: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 label
-                    .micaText(.md, weight: variant == .button ? .medium : .regular)
+                    .micaText(.md, weight: disclosure == .open ? .semibold : variant == .button ? .medium : .regular)
                     .foregroundStyle(.mica(labelColor))
                     .lineLimit(1)
                 if let detail {
@@ -329,9 +377,12 @@ public struct MicaRow<Trailing: View>: View {
             case .upDown: MicaIconView(.chevronUpdown, size: 15).foregroundStyle(.mica(.textMuted))
             }
         }
-        .padding(.horizontal, 16)
+        // As the label of a disclosure group the row is inside that group's own row, which
+        // pads it and says where its hairline starts.
+        .padding(.leading, disclosure == nil ? 16 + indent : 0)
+        .padding(.trailing, disclosure == nil ? 16 : 0)
         .padding(.vertical, detail == nil ? 0 : 10)
-        .frame(minHeight: MicaMetric.rowHeight)
+        .frame(minHeight: disclosure == nil ? MicaMetric.rowHeight : nil)
         // A disabled row is at 0.55, and what is in it with it: once, not again for itself.
         .environment(\.micaIsDimmed, !isEnabled)
         .opacity(isEnabled ? 1 : 0.55)
@@ -418,4 +469,16 @@ extension EnvironmentValues {
     /// Whether a view is inside one that is already drawn at 0.55 for being disabled. One
     /// that would draw itself at 0.55 for the same reason doesn't, or it would be at 0.3.
     @Entry var micaIsDimmed: Bool = false
+    /// How far in from the card's edge a row starts, past the 16 every row has: 16 for each
+    /// disclosure group it is inside.
+    @Entry var micaRowIndent: CGFloat = 0
+    /// Set for the label of a disclosure group: whether the group is open.
+    @Entry var micaDisclosureLabel: MicaDisclosureState?
+    /// Whether a `MicaList` is on glass (a sheet, a popover) and so draws no ground of its own.
+    @Entry var micaIsOnGlass: Bool = false
+}
+
+/// Whether a disclosure group is open, for a row that is its label.
+enum MicaDisclosureState: Sendable {
+    case closed, open
 }

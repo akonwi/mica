@@ -186,11 +186,12 @@ def write_icons(folder):
     for name in names:
         imageset = os.path.join(catalog, name + ".imageset")
         os.makedirs(imageset)
-        # The asset's size in points is the SVG's own: 24, the size of a tab's glyph, so a bar
-        # that draws an image as it is draws it right. Everything else sizes it itself.
+        # The asset's size in points is the SVG's own: 20, the size of a bar item's glyph, so
+        # a toolbar, which draws an image as it is, draws it right. Everything else sizes it
+        # itself; a tab, which the design has at 24, takes `MicaIcon.tabImage`.
         svg = open(os.path.join(source, name + ".svg")).read()
         if 'width="' not in svg.split(">", 1)[0]:
-            svg = svg.replace("<svg ", '<svg width="24" height="24" ', 1)
+            svg = svg.replace("<svg ", '<svg width="20" height="20" ', 1)
         open(os.path.join(imageset, name + ".svg"), "w").write(svg)
         json.dump({
             "images": [{"filename": name + ".svg", "idiom": "universal"}],

@@ -44,6 +44,8 @@ public struct MicaButtonStyle: ButtonStyle {
     var variant: Variant
     var size: Size
     var outline: Outline = .capsule
+    /// The size of the label's symbol, where it isn't the one the button's size gives.
+    var iconSize: CGFloat?
 
     public func makeBody(configuration: Configuration) -> some View {
         MicaButtonBody(style: self, configuration: configuration)
@@ -110,6 +112,7 @@ private struct MicaButtonBody: View {
     }
 
     private var iconSize: CGFloat {
+        if let size = style.iconSize { return size }
         if style.outline == .circle { return style.size == .small ? 17 : 20 }
         return style.size == .small ? 15 : 17
     }

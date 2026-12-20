@@ -88,15 +88,17 @@ private struct MicaCircularGauge: View {
         .frame(width: size, height: size)
         .overlay {
             VStack(spacing: 0) {
+                // Each on a line shorter than its font's own, which a frame alone would
+                // shrink the text to fit.
                 configuration.currentValueLabel?
-                    .micaText(.md, weight: .semibold)
+                    .font(.system(size: size * 17 / 56, weight: .semibold))
+                    .micaLine(size: size * 17 / 56, height: size * 18 / 56)
                     .monospacedDigit()
                     .foregroundStyle(.mica(.text))
-                    .frame(height: size * 18 / 56)
                 configuration.label
                     .font(.system(size: size * 9 / 56, weight: .medium))
+                    .micaLine(size: size * 9 / 56, height: size * 10 / 56)
                     .foregroundStyle(.mica(.textMuted))
-                    .frame(height: size * 10 / 56)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)

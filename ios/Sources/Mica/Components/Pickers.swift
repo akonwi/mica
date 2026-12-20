@@ -63,7 +63,7 @@ private struct MicaUISegmentedControl<Value: Hashable>: UIViewRepresentable {
     let isEnabled: Bool
 
     func makeUIView(context: Context) -> UISegmentedControl {
-        let view = UISegmentedControl()
+        let view = MicaSegmentedControlView()
         view.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
         view.setContentHuggingPriority(.defaultLow, for: .horizontal)
         return view
@@ -123,6 +123,20 @@ private struct MicaUISegmentedControl<Value: Hashable>: UIViewRepresentable {
     }
 }
 
+/// The system's segmented control without the system's track, so that the track is the
+/// background colour it is given and no darker.
+private final class MicaSegmentedControlView: UISegmentedControl {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // The track is drawn by the image views that are the control's own subviews, one
+        // behind each segment, in a translucent grey over whatever is behind them. The
+        // thumb and the labels are in plain views beside them.
+        for view in subviews where view is UIImageView {
+            view.isHidden = true
+        }
+    }
+}
+
 /// A colour to pick from a palette: one of the design's roles, which holds in every theme.
 public enum MicaSwatch: String, Sendable, CaseIterable, Identifiable {
     case accent, success, warn, danger, neutral
@@ -162,7 +176,7 @@ public struct MicaSwatchPicker: View {
     }
 
     public var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 12) {
             ForEach(swatches) { swatch in
                 Button {
                     selection = swatch
@@ -269,7 +283,7 @@ public struct MicaPickerRow<Selection: Hashable, Options: View>: View {
                 label
             }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 12) {
                 label
                     .micaText(.md)
                     .foregroundStyle(.mica(.text))

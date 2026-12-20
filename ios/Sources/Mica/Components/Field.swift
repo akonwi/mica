@@ -169,12 +169,16 @@ public struct MicaTextEditor: View {
     @Binding var text: String
     let prompt: Text?
     let limit: Int?
+    let minHeight: CGFloat
     @Environment(\.micaTheme) private var theme
 
-    public init(text: Binding<String>, prompt: LocalizedStringKey? = nil, limit: Int? = nil) {
+    /// - Parameter minHeight: How tall it is before the text needs more: 120, about four
+    ///   lines. A sheet with little room gives it 96.
+    public init(text: Binding<String>, prompt: LocalizedStringKey? = nil, limit: Int? = nil, minHeight: CGFloat = 120) {
         _text = text
         self.prompt = prompt.map { Text($0) }
         self.limit = limit
+        self.minHeight = minHeight
     }
 
     public var body: some View {
@@ -183,15 +187,17 @@ public struct MicaTextEditor: View {
             .micaText(.md)
             .foregroundStyle(.mica(.text))
             .tint(theme.color(.accent))
-            // TextEditor insets its text by 5 at the sides and 8 at the top and bottom.
+            // TextEditor insets its text by 5 at the sides and 8 at the top and bottom: the
+            // design has it 16 and 12 in.
             .padding(.horizontal, 11)
-            .padding(.vertical, 8)
+            .padding(.vertical, 4)
             .overlay(alignment: .topLeading) {
                 if text.isEmpty, let prompt {
                     prompt
                         .micaText(.md)
                         .foregroundStyle(.mica(.textMuted))
-                        .padding(16)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -203,10 +209,10 @@ public struct MicaTextEditor: View {
                         .monospacedDigit()
                         .foregroundStyle(.mica(text.count > limit ? .dangerText : .textMuted))
                         .padding(.horizontal, 16)
-                        .padding(.bottom, 10)
+                        .padding(.bottom, 12)
                         .allowsHitTesting(false)
                 }
             }
-            .frame(minHeight: 120)
+            .frame(minHeight: minHeight)
     }
 }

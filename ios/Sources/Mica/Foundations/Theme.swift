@@ -71,10 +71,62 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Draws Mica's views in here in a theme, and tints the system's own controls (a date
-    /// picker's chosen day, a text field's caret, a menu's symbols) with its accent.
+    /// Draws Mica's views in here in a theme, and tints the system's own (a bar's items, an
+    /// alert's buttons, a menu's labels and symbols) with its ink, `$color-text`. What is a
+    /// selection takes the accent where it is: `.micaTint(.accent)` on a date picker.
+    /// Mica's fields set their own caret.
+    ///
+    /// Outermost in a window, as on an app's root view, it tints the window too: an alert
+    /// and a confirmation dialog are the window's, not a view's, and take their tint there.
     public func micaTheme(_ theme: MicaTheme) -> some View {
-        environment(\.micaTheme, theme).tint(theme.color(.accent))
+        modifier(MicaThemeModifier(theme: theme))
+    }
+}
+
+extension EnvironmentValues {
+    /// Whether a theme is already set around a view, and so has the window's tint.
+    @Entry var micaThemeIsSet = false
+}
+
+private struct MicaThemeModifier: ViewModifier {
+    let theme: MicaTheme
+    @Environment(\.micaThemeIsSet) private var isNested
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.micaTheme, theme)
+            .environment(\.micaThemeIsSet, true)
+            .tint(theme.color(.text))
+            .background {
+                if !isNested {
+                    MicaWindowTint(color: theme.uiColor(.text))
+                        .frame(width: 0, height: 0)
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+}
+
+/// A view with nothing to show, there to give the window it is in a tint.
+private struct MicaWindowTint: UIViewRepresentable {
+    let color: UIColor
+
+    func makeUIView(context: Context) -> Tinter {
+        Tinter()
+    }
+
+    func updateUIView(_ view: Tinter, context: Context) {
+        view.color = color
+        view.window?.tintColor = color
+    }
+
+    final class Tinter: UIView {
+        var color: UIColor?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            window?.tintColor = color
+        }
     }
 }
 

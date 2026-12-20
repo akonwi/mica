@@ -2,7 +2,7 @@ import Mica
 import SwiftUI
 
 /// The app's tabs. The tab bar is the system's: the floating glass capsule, with the chosen
-/// tab in the theme's accent and its filled symbol.
+/// tab's filled symbol and label in the theme's ink, `$color-text`.
 struct RootView: View {
     enum Tab: Hashable {
         case components, settings
@@ -15,12 +15,12 @@ struct RootView: View {
             SwiftUI.Tab(value: Tab.components) {
                 NavigationStack { GalleryView() }
             } label: {
-                Label { Text("Components") } icon: { (tab == .components ? MicaIcon.grid.filled : .grid).image }
+                Label { Text("Components") } icon: { (tab == .components ? MicaIcon.grid.filled : .grid).tabImage }
             }
             SwiftUI.Tab(value: Tab.settings) {
                 NavigationStack { AppearanceView() }
             } label: {
-                Label { Text("Appearance") } icon: { (tab == .settings ? MicaIcon.palette.filled : .palette).image }
+                Label { Text("Appearance") } icon: { (tab == .settings ? MicaIcon.palette.filled : .palette).tabImage }
             }
         }
     }
@@ -60,5 +60,6 @@ struct AppearanceView: View {
         }
         .contentMargins(.top, 14, for: .scrollContent)
         .navigationTitle("Appearance")
+        .micaNavigationBar()
     }
 }

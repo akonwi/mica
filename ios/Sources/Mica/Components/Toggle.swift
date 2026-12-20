@@ -27,10 +27,9 @@ public struct MicaSwitch: View {
             .fixedSize()
             .scaleEffect(x: stretch.width, y: stretch.height)
             .frame(width: SystemSwitch.size.width * stretch.width, height: SystemSwitch.size.height * stretch.height)
-            // The off track has no colour of its own to set. The system draws it as a veil
-            // over what is behind the switch, so what is behind is the colour that, under
-            // the veil, comes to `$ios-switch-off`.
-            .background(Color(uiColor: SystemSwitch.behindOffTrack(theme.uiColor(.switchOff))), in: Capsule())
+            // The off track has no colour of its own to set: the system's is a veil over
+            // what is behind the switch. The switch hides its veil, and this is behind it.
+            .background(.mica(.switchOff), in: Capsule())
             // One picture, so that 0.55 of it is 0.55 of the switch, not of each of its
             // layers over the others.
             .compositingGroup()
@@ -49,21 +48,6 @@ public struct MicaSwitch: View {
     /// Its size, which it keeps whatever frame it is given: 63×28 on iOS 26.
     static let size = probe.bounds.size
 
-    /// The colour of its off track: translucent, and different in light, in dark and with
-    /// Increase Contrast on. Nil if the switch has no view the size of its track with a
-    /// translucent background, which is a switch built another way than iOS 26's.
-    private static let veil: UIColor? = translucentTrack(in: probe)
-
-    private static func translucentTrack(in view: UIView) -> UIColor? {
-        for child in view.subviews {
-            if child.bounds.size == size, let color = child.backgroundColor, (0.01..<1).contains(color.cgColor.alpha) {
-                return color
-            }
-            if let found = translucentTrack(in: child) { return found }
-        }
-        return nil
-    }
-
     /// How far to stretch the switch to make it a size. The design's is a point wider than
     /// iOS 26's. One, for a switch more than a tenth off: that is another switch than the
     /// design was drawn from, and stretching it would bend it.
@@ -73,34 +57,56 @@ public struct MicaSwitch: View {
         let near = 0.9...1.1
         return near.contains(stretch.width) && near.contains(stretch.height) ? stretch : CGSize(width: 1, height: 1)
     }
-
-    /// The colour to put behind the switch for its off track to come to `wanted`: the one
-    /// that, with the veil over it, is `wanted`. Where no colour is dark or light enough
-    /// to be, the nearest.
-    static func behindOffTrack(_ wanted: UIColor) -> UIColor {
-        guard let veil else { return wanted }
-        return UIColor { traits in
-            let (want, over) = (components(wanted.resolvedColor(with: traits)), components(veil.resolvedColor(with: traits)))
-            let alpha = over[3]
-            guard alpha < 1 else { return wanted.resolvedColor(with: traits) }
-            let behind = (0..<3).map { min(max((want[$0] - alpha * over[$0]) / (1 - alpha), 0), 1) }
-            return UIColor(red: behind[0], green: behind[1], blue: behind[2], alpha: 1)
-        }
-    }
-
-    private static func components(_ color: UIColor) -> [CGFloat] {
-        var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
-        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-        return [red, green, blue, alpha]
-    }
 }
 
 /// The system's switch, which looks enabled when it isn't. Disabled, the system fades it to
 /// half, and the design has it at 0.55, which `MicaSwitch` does. So the system's is never
 /// told it is disabled, by this or by SwiftUI, which tells every control in a disabled
 /// view: it is deaf to touches, and says it is disabled to whoever asks.
+///
+/// And its off track is not the system's. That one is a view of the system's `tertiaryLabel`,
+/// which is a translucent grey over whatever is behind the switch on a screen and nearly
+/// black on a popover's glass, so no one colour behind it comes out as the design's in
+/// both. That view is hidden, and `MicaSwitch` puts `$ios-switch-off` behind the switch.
 private final class MicaSwitchControl: UISwitch {
     private var isDimmed = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        // The system builds its views again when what colours come to changes, as when the
+        // switch goes onto a popover's glass, and doesn't lay this out for it.
+        registerForTraitChanges(UITraitCollection.systemTraitsAffectingColorAppearance) { (view: MicaSwitchControl, _) in
+            view.setNeedsLayout()
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("MicaSwitchControl is made in code")
+    }
+
+    override func tintColorDidChange() {
+        super.tintColorDidChange()
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        Self.veil(in: self, size: bounds.size)?.isHidden = true
+    }
+
+    /// The view that is the off track: the first the size of the switch with a colour, which
+    /// is `tertiaryLabel`, translucent on a screen and nearly black on glass. Nil for a
+    /// switch built another way than iOS 26's, which then keeps its own off track.
+    private static func veil(in view: UIView, size: CGSize) -> UIView? {
+        for child in view.subviews {
+            if child.bounds.size == size, child.backgroundColor != nil {
+                return child
+            }
+            if let found = veil(in: child, size: size) { return found }
+        }
+        return nil
+    }
 
     override var isEnabled: Bool {
         get { super.isEnabled }
@@ -200,8 +206,8 @@ public struct MicaButtonToggleStyle: ToggleStyle {
         } label: {
             configuration.label
         }
-        .buttonStyle(.mica(configuration.isOn ? .default : .glass, variant: configuration.isOn ? .primary : .default, size: .small))
-        .environment(\.micaIconSize, 16)
+        // The design's symbol here is 16, where a small button's is 15.
+        .buttonStyle(MicaButtonStyle(kind: configuration.isOn ? .default : .glass, variant: configuration.isOn ? .primary : .default, size: .small, iconSize: 16))
         .sensoryFeedback(.selection, trigger: configuration.isOn)
         .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
     }

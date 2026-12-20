@@ -16,6 +16,12 @@ struct ListPage: View {
             MicaSection {
                 Button {} label: { MicaRow("Sign out", variant: .danger) }.buttonStyle(.micaRow)
             }
+            StageCaption("Plain")
+            MicaSection {
+                MicaRow("Brand refresh", detail: "Design")
+                MicaRow("Customer onboarding", detail: "Product")
+            }
+            .micaSectionStyle(.plain)
             MicaSection("Status") {
                 MicaRow("Synced", icon: .cloudCheck, status: .success)
                 MicaRow("Storage almost full", icon: .warning, status: .warn)
@@ -97,14 +103,20 @@ struct CardPage: View {
 struct EmptyStatePage: View {
     var body: some View {
         VStack(spacing: 0) {
+            // Each as tall as it is, one over the other, as the board has them: alone on a
+            // screen it fills it and sits in its middle.
             MicaEmptyState("No projects yet", message: "Projects you start or are invited to show up here.", icon: .folder) {
                 Button {} label: { Label("New project", mica: .plus) }.buttonStyle(.mica(variant: .primary))
             }
-            Rectangle().fill(.mica(.border)).frame(height: 1).padding(.horizontal, 16)
+            .fixedSize(horizontal: false, vertical: true)
+            Rectangle().fill(.mica(.border)).frame(height: 1).padding(.horizontal, 16).padding(.vertical, 20)
             MicaEmptyState("Couldn't load projects", message: "Check your connection and try again.", icon: .cloudSlash) {
                 Button("Try again") {}.buttonStyle(.mica(.glass))
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.top, 28)
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(.mica(.grouped))
     }
 }
@@ -177,7 +189,7 @@ struct PickerPage: View {
             }
             MicaSection("Label colour") {
                 MicaSwatchPicker(selection: $swatch)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, 16)
                     .padding(.vertical, 10)
             }
         }

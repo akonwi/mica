@@ -63,7 +63,7 @@ drive)
     rm -f "out/$name.mov"
     xcrun simctl io "$id" recordVideo --codec h264 --force "out/$name.mov" >/dev/null 2>&1 &
     film=$!
-    TEST_RUNNER_MICA_DRIVE="$steps" TEST_RUNNER_MICA_ARGS="$*" \
+    TEST_RUNNER_MICA_DRIVE="$steps" TEST_RUNNER_MICA_ARGS="$*" TEST_RUNNER_MICA_OUT="$PWD/out" \
         xcodebuild test -project Demo/MicaDemo.xcodeproj -scheme MicaDemo -destination "id=$id" -derivedDataPath Demo/build \
         -only-testing:MicaDemoUITests -parallel-testing-enabled NO 2>&1 | grep -E "error:|failed|\*\* TEST" | sort -u || true
     kill -INT $film

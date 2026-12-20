@@ -21,8 +21,27 @@ enum GalleryPage: String, CaseIterable, Identifiable {
     case segmented = "Segmented control"
     case datePicker = "Date picker"
     case pageControl = "Page control"
+    case navigationBar = "Navigation bar"
+    case toolbar = "Toolbar"
+    case search = "Search"
+    case disclosure = "Disclosure"
+    case alert = "Alert"
+    case confirmationDialog = "Confirmation dialog"
+    case sheet = "Sheet"
+    case popover = "Popover"
+    case tip = "Tip"
+    case menu = "Menu"
+    case contextMenu = "Context menu"
 
     var id: String { rawValue }
+
+    /// Whether the page is a screen of its own, with its own bar, shown pushed on a stack.
+    var isScreen: Bool {
+        switch self {
+        case .navigationBar, .toolbar, .search, .disclosure, .alert, .confirmationDialog, .sheet, .popover, .tip, .menu, .contextMenu: true
+        default: false
+        }
+    }
 
     @MainActor @ViewBuilder var view: some View {
         switch self {
@@ -44,6 +63,17 @@ enum GalleryPage: String, CaseIterable, Identifiable {
         case .segmented: SegmentedPage()
         case .datePicker: DatePickerPage()
         case .pageControl: PageControlPage()
+        case .navigationBar: NavigationBarPage()
+        case .toolbar: ToolbarPage()
+        case .search: SearchPage()
+        case .disclosure: DisclosurePage()
+        case .alert: AlertPage()
+        case .confirmationDialog: ConfirmationDialogPage()
+        case .sheet: SheetPage()
+        case .popover: PopoverPage()
+        case .tip: TipPage()
+        case .menu: MenuPage()
+        case .contextMenu: ContextMenuPage()
         }
     }
 }
@@ -63,8 +93,13 @@ struct GalleryView: View {
         }
         .contentMargins(.top, 14, for: .scrollContent)
         .navigationTitle("Components")
+        .micaNavigationBar()
         .navigationDestination(for: GalleryPage.self) { page in
-            page.view.navigationTitle(page.rawValue).navigationBarTitleDisplayMode(.inline)
+            if page.isScreen {
+                page.view
+            } else {
+                page.view.navigationTitle(page.rawValue).navigationBarTitleDisplayMode(.inline)
+            }
         }
     }
 }
@@ -79,6 +114,25 @@ struct Stage<Content: View>: View {
             content
         }
         .contentMargins(.top, 28, for: .scrollContent)
+    }
+}
+
+/// A word over part of a stage, as the design's boards label one: small capitals in the
+/// monospaced face.
+struct StageCaption: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+            .tracking(11 * 0.06)
+            .foregroundStyle(.mica(.textMuted))
+            .frame(maxWidth: .infinity, minHeight: 14, alignment: .leading)
+            .micaListRow(EdgeInsets(top: 0, leading: 32, bottom: 20, trailing: 32))
     }
 }
 

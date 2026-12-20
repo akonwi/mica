@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// One of Mica's icons, by name. The design draws with Mica's own line icons (Phosphor), not
 /// SF Symbols; `MicaIcon.folder`, `.folderFill` and the rest are in `Generated/Icons.swift`.
@@ -14,9 +15,16 @@ public struct MicaIcon: Hashable, Sendable {
         name.hasSuffix(".fill") ? self : MicaIcon(name + ".fill")
     }
 
-    /// The icon as a template image, 24 points square: what a tab or a bar item takes.
+    /// The icon as a template image, 20 points square: what a toolbar's item takes, which
+    /// draws an image at its own size whatever frame it is given.
     public var image: Image {
         Image(name, bundle: .module)
+    }
+
+    /// The icon as a template image, 24 points square: what a tab takes, which draws an
+    /// image at its own size too.
+    public var tabImage: Image {
+        Image(uiImage: uiImage(size: 24) ?? UIImage())
     }
 }
 
@@ -34,6 +42,7 @@ public struct MicaIconView: View {
     let icon: MicaIcon
     let size: CGFloat?
     @Environment(\.micaIconSize) private var inherited
+    @Environment(\.micaIconIsFilled) private var isFilled
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     /// - Parameter size: The side of its square, in points at the default text size.
@@ -44,7 +53,7 @@ public struct MicaIconView: View {
 
     public var body: some View {
         let side = (size ?? inherited) * scale
-        icon.image
+        (isFilled ? icon.filled : icon).image
             .resizable()
             .renderingMode(.template)
             .frame(width: side, height: side)
@@ -55,6 +64,8 @@ public struct MicaIconView: View {
 extension EnvironmentValues {
     /// The size of a `MicaIconView` that names none. A button, a row and a bar item each set it.
     @Entry public var micaIconSize: CGFloat = 20
+    /// Whether a `MicaIconView` draws its icon's filled drawing: what is chosen or on does.
+    @Entry public var micaIconIsFilled: Bool = false
 }
 
 @MainActor
