@@ -73,3 +73,17 @@ ios/tools/generate.py /tmp/mica-design
 ```
 
 which writes `Sources/Mica/Generated/` and `Sources/Mica/Resources/Icons.xcassets`.
+
+### List styles and swipe actions
+
+Use `MicaList(style: .plain)` for full-width sections on a continuous surface.
+The default, `.insetGrouped`, uses inset cards on the grouped background.
+For a mixed list, apply `.micaSectionStyle(.plain)` to an individual section;
+that overrides its geometry and fill without changing the page background.
+Use `MicaSectionEmpty("No to-dos yet.")` for a short, wrapping message inside
+an empty section, especially when the heading already provides an Add action.
+
+The outer swipe action is primary; the inner action is tap-only. Set
+`allowsFullSwipe: false` on a primary action that should require a tap. When
+full swipe is enabled, it calls the same handler as tapping, so the app can
+present a confirmation instead of immediately mutating data.

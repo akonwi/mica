@@ -22,6 +22,9 @@ struct ListPage: View {
                 MicaRow("Customer onboarding", detail: "Product")
             }
             .micaSectionStyle(.plain)
+            MicaSection("To-dos") {
+                MicaSectionEmpty("No to-dos yet.")
+            }
             MicaSection("Status") {
                 MicaRow("Synced", icon: .cloudCheck, status: .success)
                 MicaRow("Storage almost full", icon: .warning, status: .warn)

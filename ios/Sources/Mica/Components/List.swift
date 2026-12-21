@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A list of sections on the grouped background, as the design draws `insetGrouped`: cards of
-/// `$ios-cell` with a 1-point `$color-border` and `$radius-lg` corners.
+/// A list of sections. The default uses inset grouped cards; choose `style: .plain`
+/// for full-width sections on a continuous surface.
 ///
 /// It is the system's `List`, so swipe, reordering, edit mode, selection and rows that grow
 /// with Dynamic Type are the system's. Fill it with `MicaSection`s:
@@ -14,25 +14,30 @@ import SwiftUI
 ///     }
 public struct MicaList<Content: View>: View {
     let spacing: CGFloat
+    let style: MicaSectionStyle?
+    @Environment(\.micaSectionStyle) private var inheritedStyle
     let content: Content
     @Environment(\.micaIsOnGlass) private var isOnGlass
 
     /// - Parameter spacing: The room between one section and the next.
-    public init(spacing: CGFloat = 22, @ViewBuilder content: () -> Content) {
+    public init(style: MicaSectionStyle? = nil, spacing: CGFloat = 22, @ViewBuilder content: () -> Content) {
+        self.style = style
         self.spacing = spacing
         self.content = content()
     }
 
     public var body: some View {
-        List {
+        let resolvedStyle = style ?? inheritedStyle
+        return List {
             content
         }
         .listStyle(.plain)
         .listSectionSpacing(0)
         .environment(\.defaultMinListRowHeight, 0)
         .environment(\.micaSectionSpacing, spacing)
+        .environment(\.micaSectionStyle, resolvedStyle)
         .scrollContentBackground(.hidden)
-        .background(isOnGlass ? AnyShapeStyle(.clear) : AnyShapeStyle(.mica(.grouped)))
+        .background(isOnGlass ? AnyShapeStyle(.clear) : AnyShapeStyle(.mica(resolvedStyle == .plain ? .surface : .grouped)))
     }
 }
 
@@ -205,6 +210,25 @@ struct MicaCardBorder: View {
             .padding(.bottom, position.isLast ? 0 : -MicaRadius.lg - 1)
             .padding(.horizontal, style == .plain ? -1 : 0)
             .clipped()
+    }
+}
+
+/// A compact message in an empty section. Unlike a row title, it wraps.
+public struct MicaSectionEmpty: View {
+    private let message: Text
+
+    public init(_ message: LocalizedStringKey) {
+        self.message = Text(message)
+    }
+
+    public var body: some View {
+        message
+            .micaText(.md)
+            .foregroundStyle(.mica(.textMuted))
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: MicaMetric.rowHeight, alignment: .leading)
     }
 }
 
