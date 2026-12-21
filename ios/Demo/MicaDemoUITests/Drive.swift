@@ -9,6 +9,64 @@ import XCTest
 /// `ios/out/menu.png`. `MICA_ARGS` is what the
 /// app is launched with.
 final class Drive: XCTestCase {
+    @MainActor func testFieldworkNoteAppearsInProjectAndNotesAfterRelaunch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-workspace-test"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["In progress"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Projects"].tap()
+        app.buttons["Search"].tap()
+        let query = app.textFields["Search projects"]
+        XCTAssertTrue(query.waitForExistence(timeout: 5))
+        query.typeText("Brand")
+        XCTAssertFalse(app.staticTexts["Website audit"].exists)
+        app.buttons["Close search"].tap()
+        XCTAssertTrue(query.waitForNonExistence(timeout: 5))
+        app.staticTexts["Brand refresh"].tap()
+        let addNote = app.buttons["Add a note"].firstMatch
+        for _ in 0..<3 where !addNote.isHittable { app.swipeUp() }
+        addNote.tap()
+        let title = app.textFields["Title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let note = "Review brief " + String(UUID().uuidString.prefix(6))
+        title.tap()
+        title.typeText(note)
+        let text = app.descendants(matching: .any)["Write a note"].firstMatch
+        text.tap()
+        text.typeText("Bring the updated palette to the studio review.")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts[note].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        app.tabBars.buttons["Notes"].tap()
+        XCTAssertTrue(app.staticTexts[note].waitForExistence(timeout: 5))
+    }
+
+    @MainActor func testSearchFromComponents() throws {
+        let app = XCUIApplication()
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        app.staticTexts["Components"].tap()
+        let row = app.staticTexts["Search"]
+        for _ in 0..<7 where !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.isHittable)
+        row.tap()
+        let search = app.buttons["Search"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        let close = app.buttons["Close search"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        close.tap()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(keyboard.exists)
+        XCTAssertTrue(search.isHittable)
+        XCTAssertFalse(app.textFields["Search projects"].exists)
+    }
+
     @MainActor func testDrive() throws {
         let environment = ProcessInfo.processInfo.environment
         let app = XCUIApplication()

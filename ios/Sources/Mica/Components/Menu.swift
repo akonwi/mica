@@ -154,14 +154,17 @@ public struct MicaMenuChoice: View {
 
     public var body: some View {
         Button(action: action) {
-            if isChosen {
-                Label { title } icon: { Image(uiImage: check).renderingMode(.original) }
-            } else {
-                title
+            Label { title } icon: {
+                Image(uiImage: isChosen ? check : Self.emptyCheck).renderingMode(.original)
             }
         }
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
+
+    // Menu measures the image slot per row, so unchecked choices also need an image.
+    private static let emptyCheck = UIGraphicsImageRenderer(size: CGSize(width: 18, height: 18))
+        .image { _ in }
+        .withRenderingMode(.alwaysOriginal)
 
     private var check: UIImage {
         let traits = UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)

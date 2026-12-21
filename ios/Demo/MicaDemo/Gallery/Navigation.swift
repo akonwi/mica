@@ -107,7 +107,8 @@ struct SearchPage: View {
 
     @State private var query = Launch.value("query") ?? ""
     @State private var scope = Scope.all
-    @State private var isSearching = Launch.value("query") != nil
+    @State private var isSearchOpen = Launch.value("query") != nil
+    @FocusState private var searchFocused: Bool
 
     private let items = [
         Item(name: "Brand refresh", detail: "Design · Active", scope: .projects),
@@ -143,11 +144,62 @@ struct SearchPage: View {
             }
         }
         .navigationTitle("Projects")
-        .searchable(text: $query, isPresented: $isSearching, prompt: "Search projects")
-        .searchScopes($scope, activation: .onSearchPresentation) {
-            ForEach(Scope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        // Keep dismissal independent of the system’s automatic search-toolbar
+        // presentation, which can reactivate search inside the gallery’s TabView.
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if !isSearchOpen {
+                    Button("Search", systemImage: "magnifyingglass") {
+                        isSearchOpen = true
+                    }
+                }
+            }
         }
-        .micaSearchField()
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if isSearchOpen {
+                Picker("Search scope", selection: $scope) {
+                    ForEach(Scope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isSearchOpen {
+                HStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        MicaIconView(.magnifyingglass)
+                            .foregroundStyle(.mica(.textMuted))
+                            .accessibilityHidden(true)
+                        TextField("Search projects", text: $query)
+                            .foregroundStyle(.mica(.text))
+                            .micaTint(.accent)
+                            .focused($searchFocused)
+                            .submitLabel(.search)
+                        if !query.isEmpty {
+                            Button("Clear search", systemImage: "xmark.circle.fill") { query = "" }
+                                .labelStyle(.iconOnly)
+                                .foregroundStyle(.mica(.textMuted))
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 48)
+                    .glassEffect(.regular, in: .capsule)
+                    Button("Close search", systemImage: "xmark") {
+                        searchFocused = false
+                        isSearchOpen = false
+                        query = ""
+                        scope = .all
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                }
+                .padding(8)
+                .task { searchFocused = true }
+            }
+        }
     }
 }
 
@@ -156,6 +208,23 @@ struct DisclosurePage: View {
         let name: String
         var parts: [Milestone]?
         var id: String { name }
+    }
+
+    // OutlineGroup can supply its own nested accessory inside List. Use explicit
+    // disclosure groups so Mica owns the inset and chevron at every depth.
+    private struct MilestoneRow: View {
+        let milestone: Milestone
+
+        var body: some View {
+            if let parts = milestone.parts {
+                DisclosureGroup(milestone.name) {
+                    ForEach(parts) { MilestoneRow(milestone: $0) }
+                }
+                .disclosureGroupStyle(.mica)
+            } else {
+                MicaRow(milestone.name)
+            }
+        }
     }
 
     @State private var isOpen = true
@@ -175,9 +244,7 @@ struct DisclosurePage: View {
                     MicaRow("Typography")
                     MicaRow("Logo")
                 }
-                OutlineGroup(outline, children: \.parts) { milestone in
-                    MicaRow(milestone.name)
-                }
+                ForEach(outline) { MilestoneRow(milestone: $0) }
             }
             .disclosureGroupStyle(.mica)
         }

@@ -1,28 +1,31 @@
 import Mica
 import SwiftUI
 
-/// The app's tabs. The tab bar is the system's: the floating glass capsule, with the chosen
-/// tab's filled symbol and label in the theme's ink, `$color-text`.
 struct RootView: View {
-    enum Tab: Hashable {
-        case components, settings
-    }
-
-    @State private var tab = Tab.components
+    enum Tab: Hashable { case overview, projects, notes, settings }
+    @State private var tab = Tab.overview
+    @State private var workspace = Workspace()
 
     var body: some View {
         TabView(selection: $tab) {
-            SwiftUI.Tab(value: Tab.components) {
-                NavigationStack { GalleryView() }
-            } label: {
-                Label { Text("Components") } icon: { (tab == .components ? MicaIcon.grid.filled : .grid).tabImage }
-            }
+            SwiftUI.Tab(value: Tab.overview) {
+                NavigationStack { WorkspaceOverview(openSettings: { tab = .settings }) }
+            } label: { tabLabel("Overview", .house, .overview) }
+            SwiftUI.Tab(value: Tab.projects) {
+                NavigationStack { WorkspaceProjects() }
+            } label: { tabLabel("Projects", .folder, .projects) }
+            SwiftUI.Tab(value: Tab.notes) {
+                NavigationStack { WorkspaceNotes() }
+            } label: { tabLabel("Notes", .note, .notes) }
             SwiftUI.Tab(value: Tab.settings) {
-                NavigationStack { AppearanceView() }
-            } label: {
-                Label { Text("Appearance") } icon: { (tab == .settings ? MicaIcon.palette.filled : .palette).tabImage }
-            }
+                NavigationStack { WorkspaceSettings() }
+            } label: { tabLabel("Settings", .gear, .settings) }
         }
+        .environment(workspace)
+    }
+
+    private func tabLabel(_ title: LocalizedStringKey, _ icon: MicaIcon, _ destination: Tab) -> some View {
+        Label { Text(title) } icon: { (tab == destination ? icon.filled : icon).tabImage }
     }
 }
 
@@ -46,17 +49,7 @@ struct AppearanceView: View {
                     .buttonStyle(.micaRow)
                 }
             }
-            MicaSection("Preview") {
-                MicaRow("Members", icon: .people, accessory: .chevron) { MicaTrailingText("8") }
-                MicaRow("Notifications") { MicaSwitch(isOn: .constant(true)) }
-                HStack(spacing: 10) {
-                    Button("Save") {}.buttonStyle(.mica(variant: .primary))
-                    Button("Cancel") {}.buttonStyle(.mica())
-                    Button("Delete") {}.buttonStyle(.mica(variant: .destructive))
-                }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 68)
-            }
+
         }
         .contentMargins(.top, 14, for: .scrollContent)
         .navigationTitle("Appearance")
