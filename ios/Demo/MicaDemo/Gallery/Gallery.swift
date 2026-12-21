@@ -11,6 +11,7 @@ enum GalleryPage: String, CaseIterable, Identifiable {
     case stepper = "Stepper"
     case progress = "Progress"
     case gauge = "Gauge"
+    case swipeActions = "Swipe actions"
     case list = "List"
     case form = "Form"
     case card = "Card"
@@ -53,6 +54,7 @@ enum GalleryPage: String, CaseIterable, Identifiable {
         case .stepper: StepperPage()
         case .progress: ProgressPage()
         case .gauge: GaugePage()
+        case .swipeActions: SwipeActionsPage()
         case .list: ListPage()
         case .form: FormPage()
         case .card: CardPage()
@@ -140,5 +142,39 @@ extension View {
     /// A row of a stage that is not a section, with the stage's 20 under it.
     func stageRow() -> some View {
         micaListRow(EdgeInsets(top: 0, leading: 16, bottom: 20, trailing: 16))
+    }
+}
+
+private struct SwipeActionsPage: View {
+    @State private var completed: Set<String> = []
+    @State private var openRow: String?
+    @State private var items = ["Dishwasher filter", "Wash towels", "Take out recycling", "Clean fridge", "Water plants", "Vacuum", "Change sheets", "Sweep porch", "Clean windows", "Wash rugs", "Clean oven", "Dust shelves"]
+    @State private var selected: String?
+
+    var body: some View {
+        MicaList {
+            MicaSection("Chores") {
+                ForEach(items, id: \.self) { item in
+                    Button { selected = item } label: { MicaRow(item, accessory: .chevron).strikethrough(completed.contains(item)) }
+                        .buttonStyle(.micaRow)
+                        .micaSwipeActions(id: item, openRow: $openRow, action:
+                            MicaSwipeAction("Delete", icon: .trash, color: .danger) {
+                                items.removeAll { $0 == item }
+                            }, secondary: MicaSwipeAction("Later", icon: .clock) {
+                                items.removeAll { $0 == item }
+                                items.append(item)
+                            }, leading: MicaSwipeAction(completed.contains(item) ? "Undo" : "Done", icon: .check, color: .primary) {
+                                completed.formSymmetricDifference([item])
+                            }, leadingSecondary: MicaSwipeAction("Pin", icon: .pin) {
+                                items.removeAll { $0 == item }
+                                items.insert(item, at: 0)
+                            }
+                        )
+                        .contextMenu { Button("Select") { selected = item } }
+                }
+            } footer: {
+                if let selected { Text("Selected: \(selected)") }
+            }
+        }
     }
 }

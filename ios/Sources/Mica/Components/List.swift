@@ -37,6 +37,7 @@ public struct MicaList<Content: View>: View {
 }
 
 extension EnvironmentValues {
+    @Entry var micaSuppressRowPressFill = false
     @Entry var micaSectionSpacing: CGFloat = 22
     @Entry var micaSectionStyle: MicaSectionStyle = .insetGrouped
 }
@@ -79,10 +80,17 @@ enum MicaRowPosition: Sendable {
 }
 
 /// Where the divider under a row starts, from the card's edge. A row says; the section draws.
-struct MicaDividerInset: PreferenceKey {
-    static let defaultValue: CGFloat = 16
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
+struct MicaDividerAppearance: PreferenceKey {
+    struct Value: Equatable, Sendable {
+        var inset: CGFloat? = nil
+        var opacity: Double = 1
+    }
+
+    static let defaultValue = Value()
+    static func reduce(value: inout Value, nextValue: () -> Value) {
+        let next = nextValue()
+        value.inset = next.inset ?? value.inset
+        value.opacity = min(value.opacity, next.opacity)
     }
 }
 
@@ -94,6 +102,7 @@ public struct MicaSection<Content: View, Footer: View>: View {
     let header: Text?
     let content: Content
     let footer: Footer
+    @State private var dividerOpacities: [AnyHashable: Double] = [:]
     @Environment(\.micaSectionSpacing) private var spacing
     @Environment(\.micaSectionStyle) private var style
 
@@ -120,18 +129,25 @@ public struct MicaSection<Content: View, Footer: View>: View {
             Group(subviews: content) { subviews in
                 ForEach(Array(subviews.enumerated()), id: \.element.id) { index, subview in
                     let position = MicaRowPosition(index: index, count: subviews.count)
+                    let rowID = AnyHashable(subview.id)
+                    let nextOpacity = position.isLast ? 1 : dividerOpacities[AnyHashable(subviews[index + 1].id), default: 1]
                     // The section draws everything of the card that depends on where a row is
                     // in it, so a row needs to know nothing: the fill behind it, the divider
                     // under it, and the border over it, which a pressed row's fill stays under.
                     subview
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .overlayPreferenceValue(MicaDividerInset.self, alignment: .bottom) { inset in
+                        .onPreferenceChange(MicaDividerAppearance.self) { divider in
+                            if divider.opacity == 1 { dividerOpacities.removeValue(forKey: rowID) }
+                            else { dividerOpacities[rowID] = divider.opacity }
+                        }
+                        .onDisappear { dividerOpacities.removeValue(forKey: rowID) }
+                        .overlayPreferenceValue(MicaDividerAppearance.self, alignment: .bottom) { divider in
                             if !position.isLast {
-                                Rectangle()
-                                    .fill(.mica(.border))
+                                Rectangle().fill(.mica(.border))
                                     .frame(height: 1)
-                                    .padding(.leading, inset)
+                                    .padding(.leading, divider.inset ?? 16)
                                     .padding(.trailing, 16)
+                                    .opacity(min(divider.opacity, nextOpacity))
                                     .allowsHitTesting(false)
                             }
                         }
@@ -386,7 +402,7 @@ public struct MicaRow<Trailing: View>: View {
         // A disabled row is at 0.55, and what is in it with it: once, not again for itself.
         .environment(\.micaIsDimmed, !isEnabled)
         .opacity(isEnabled ? 1 : 0.55)
-        .preference(key: MicaDividerInset.self, value: dividerInset)
+        .preference(key: MicaDividerAppearance.self, value: .init(inset: dividerInset))
     }
 }
 
@@ -427,12 +443,13 @@ extension ButtonStyle where Self == MicaRowButtonStyle {
 
 private struct MicaRowButtonBody: View {
     let configuration: ButtonStyle.Configuration
+    @Environment(\.micaSuppressRowPressFill) private var suppressPressFill
 
     var body: some View {
         configuration.label
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
-            .background(configuration.isPressed ? AnyShapeStyle(.mica(.fillActive)) : AnyShapeStyle(.clear))
+            .background(configuration.isPressed && !suppressPressFill ? AnyShapeStyle(.mica(.fillActive)) : AnyShapeStyle(.clear))
     }
 }
 

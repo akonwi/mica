@@ -52,7 +52,7 @@ private struct MicaDisclosureBody: View {
             .padding(.leading, 16 + indent)
             .padding(.trailing, 16)
             .frame(minHeight: MicaMetric.rowHeight)
-            .preference(key: MicaDividerInset.self, value: 16 + indent)
+            .preference(key: MicaDividerAppearance.self, value: .init(inset: 16 + indent))
         }
         .buttonStyle(.micaRow)
         .accessibilityValue(configuration.isExpanded ? Text("Expanded") : Text("Collapsed"))
