@@ -51,8 +51,8 @@ extension EnvironmentValues {
 public enum MicaSectionStyle: Sendable {
     /// A card 16 in from the list's sides: `$ios-cell`, bordered, its corners `$radius-lg`.
     case insetGrouped
-    /// Rows from edge to edge on `$color-surface`, with a hairline above the first and under
-    /// the last.
+    /// Rows from edge to edge on `$color-surface`, with no card: no fill, border or corners,
+    /// the header and the footer 16 in (IOSSection, `kind: plain`).
     case plain
 }
 
@@ -129,7 +129,7 @@ public struct MicaSection<Content: View, Footer: View>: View {
                     .foregroundStyle(.mica(.text))
                     .accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .micaListRow(EdgeInsets(top: 0, leading: 32, bottom: 8, trailing: 32))
+                    .micaListRow(style == .plain ? EdgeInsets(top: 0, leading: 16, bottom: 4, trailing: 16) : EdgeInsets(top: 0, leading: 32, bottom: 8, trailing: 32))
             }
             Group(subviews: content) { subviews in
                 ForEach(Array(subviews.enumerated()), id: \.element.id) { index, subview in
@@ -157,7 +157,7 @@ public struct MicaSection<Content: View, Footer: View>: View {
                             }
                         }
                         .clipShape(position.shape(style))
-                        .overlay { MicaCardBorder(position: position, style: style).allowsHitTesting(false) }
+                        .overlay { if style == .insetGrouped { MicaCardBorder(position: position, style: style).allowsHitTesting(false) } }
                         .navigationLinkIndicatorVisibility(.hidden)
                         .listRowInsets(EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
                         .listRowSeparator(.hidden)
@@ -168,7 +168,7 @@ public struct MicaSection<Content: View, Footer: View>: View {
                 .micaText(.xs)
                 .foregroundStyle(.mica(.textMuted))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .micaListRow(EdgeInsets(top: 8, leading: 32, bottom: 0, trailing: 32))
+                .micaListRow(style == .plain ? EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16) : EdgeInsets(top: 8, leading: 32, bottom: 0, trailing: 32))
             // The room between one section and the next.
             Color.clear.frame(height: spacing).micaListRow(EdgeInsets()).accessibilityHidden(true)
         }
