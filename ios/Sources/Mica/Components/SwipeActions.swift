@@ -8,6 +8,8 @@ public struct MicaSwipeAction {
     let color: MicaColor
     let allowsFullSwipe: Bool
     let perform: () -> Void
+    /// A menu the action opens in place of acting, such as Later's times.
+    let menu: AnyView?
 
     public init(_ title: LocalizedStringKey, icon: MicaIcon, color: MicaColor = .text, allowsFullSwipe: Bool = true, perform: @escaping () -> Void) {
         self.title = title
@@ -15,6 +17,18 @@ public struct MicaSwipeAction {
         self.color = color
         self.allowsFullSwipe = allowsFullSwipe
         self.perform = perform
+        self.menu = nil
+    }
+
+    /// An action that opens a menu of choices. A full swipe can't choose for the person, so it
+    /// never commits one, and VoiceOver reaches its choices through the row's own actions.
+    public init<Menu: View>(_ title: LocalizedStringKey, icon: MicaIcon, color: MicaColor = .text, @ViewBuilder menu: () -> Menu) {
+        self.title = title
+        self.icon = icon
+        self.color = color
+        self.allowsFullSwipe = false
+        self.perform = {}
+        self.menu = AnyView(menu())
     }
 }
 
@@ -89,7 +103,7 @@ private struct MicaSwipeRow<ID: Hashable>: ViewModifier {
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
                 .accessibilityActions {
                     ForEach(accessibleActions.indices, id: \.self) { index in
-                        if let item = accessibleActions[index] { Button(item.title) { activate(item) } }
+                        if let item = accessibleActions[index], item.menu == nil { Button(item.title) { activate(item) } }
                     }
                 }
         } else {
@@ -112,23 +126,31 @@ private struct MicaSwipeRow<ID: Hashable>: ViewModifier {
         .background(.mica(isArmed ? action.color : .fillHover))
     }
 
+    @ViewBuilder
     private func trayButton(_ action: MicaSwipeAction, size: CGFloat, armed: Bool) -> some View {
-        Button { activate(action) } label: {
-            VStack(spacing: 2) {
-                MicaIconView(action.icon, size: 20).accessibilityHidden(true)
-                if !textSize.isAccessibilitySize {
-                    Text(action.title).font(.caption2.weight(.semibold)).lineLimit(1)
-                }
-            }
-            .foregroundStyle(.mica(armed ? (action.color == .danger ? .onDanger : .onPrimary) : action.color))
-            .frame(width: 68)
-            .frame(minHeight: 44)
-            .frame(maxHeight: .infinity)
-            .frame(width: size)
-            .clipped()
-            .contentShape(Rectangle())
+        if let menu = action.menu {
+            Menu { menu } label: { trayLabel(action, size: size, armed: armed) }
+                .buttonStyle(.plain)
+        } else {
+            Button { activate(action) } label: { trayLabel(action, size: size, armed: armed) }
+                .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
+    }
+
+    private func trayLabel(_ action: MicaSwipeAction, size: CGFloat, armed: Bool) -> some View {
+        VStack(spacing: 2) {
+            MicaIconView(action.icon, size: 20).accessibilityHidden(true)
+            if !textSize.isAccessibilitySize {
+                Text(action.title).font(.caption2.weight(.semibold)).lineLimit(1)
+            }
+        }
+        .foregroundStyle(.mica(armed ? (action.color == .danger ? .onDanger : .onPrimary) : action.color))
+        .frame(width: 68)
+        .frame(minHeight: 44)
+        .frame(maxHeight: .infinity)
+        .frame(width: size)
+        .clipped()
+        .contentShape(Rectangle())
     }
 
     private func updatePan(_ pan: UIPanGestureRecognizer) {
